@@ -1,0 +1,63 @@
+/* Optional cinematic preview. All background lighting is baked into JPEGs. */
+@font-face{font-family:CinemaDisplay;src:url('assets/fonts/geist/Geist-Variable.ttf') format('truetype');font-weight:100 900;font-display:swap}
+.cinematic> :not(.cinema){visibility:hidden!important;pointer-events:none!important}
+.home:not(.cinematic)>.cinema{display:none}
+.cinema{position:absolute;top:0;left:0;width:1920px;height:1080px;overflow:hidden;background:#07150e;color:#f6f5ef;--c-accent:#b8d99d;font-family:Manrope,Arial,sans-serif}
+.c-backgrounds,.c-bg{position:absolute;top:0;left:0;width:1920px;height:1080px;pointer-events:none}
+.c-bg{object-fit:cover;opacity:0;transition:opacity 650ms ease}
+.c-bg.is-visible{opacity:1}
+.c-header{position:absolute;left:112px;right:112px;top:72px;height:64px;display:flex;align-items:center}
+.c-brand{font-family:CinemaDisplay,Arial,sans-serif;font-size:28px;font-weight:650;letter-spacing:6px;display:flex;align-items:center}
+.c-brand>span{font-family:Manrope,Arial,sans-serif;letter-spacing:3px;font-size:17px;font-weight:400;opacity:.5;margin-left:27px;padding-left:27px;border-left:1px solid rgba(255,255,255,.25)}
+.c-preview{margin-left:28px;font-size:15px;letter-spacing:.4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:7px 13px;color:rgba(255,255,255,.55)}
+.c-utils{margin-left:auto;display:flex;align-items:center}
+.c-utils>button{font-size:22px;padding:13px 18px;margin-left:8px;border-radius:9px;color:rgba(255,255,255,.68);transition:background 180ms,color 180ms}
+.c-utils>button>span{margin-right:8px;font-size:27px;vertical-align:-1px}
+.c-utils>button svg{width:25px;height:25px;margin-right:10px;vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.c-utils>button.is-focus,.c-utils>button:hover{background:#f4f2e9;color:#122218}
+.c-clock{font-family:CinemaDisplay,Arial,sans-serif;font-size:32px;letter-spacing:-1px;font-weight:500;font-variant-numeric:tabular-nums;margin-left:50px;min-width:100px;text-align:right}
+.c-hero{position:absolute;left:120px;top:290px;width:890px;pointer-events:none}
+.c-kind{font-size:19px;line-height:28px;letter-spacing:3.7px;text-transform:uppercase;color:var(--c-accent);font-weight:600;margin-bottom:22px}
+.c-title{font-family:CinemaDisplay,Arial,sans-serif;font-size:112px;line-height:1.08;letter-spacing:-6px;font-weight:580;white-space:nowrap}
+.c-detail{font-size:28px;line-height:40px;font-weight:400;color:rgba(246,245,239,.6);margin-top:20px}
+.c-hint{display:flex;align-items:center;font-size:21px;line-height:30px;color:rgba(246,245,239,.8);margin-top:36px}
+.c-key{display:inline-flex;align-items:center;justify-content:center;padding:2px 9px;border:1px solid rgba(255,255,255,.4);border-radius:6px;font-size:15px;line-height:23px;letter-spacing:.5px;margin-right:12px}
+.c-enter .c-kind,.c-enter .c-title,.c-enter .c-detail,.c-enter .c-hint{animation:c-enter 360ms cubic-bezier(.16,1,.3,1) both}
+.c-enter .c-title{animation-delay:25ms}.c-enter .c-detail{animation-delay:45ms}.c-enter .c-hint{animation-delay:65ms}
+@keyframes c-enter{from{opacity:0;transform:translate3d(0,15px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.c-window{position:absolute;left:96px;right:0;top:685px;height:310px;overflow:hidden;-webkit-mask-image:linear-gradient(to right,transparent,#000 24px,#000 92%,transparent);mask-image:linear-gradient(to right,transparent,#000 24px,#000 92%,transparent)}
+.c-cards{position:absolute;left:24px;top:28px;height:245px;width:4000px;transition:transform 460ms cubic-bezier(.2,.8,.2,1)}
+.c-card{position:absolute;top:0;width:288px;height:235px;display:block;border-radius:17px;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.11);color:#fff;transform-origin:center center;transition:transform 300ms cubic-bezier(.2,.8,.2,1),background-color 240ms,border-color 240ms,color 240ms;overflow:hidden}
+.c-card:hover{background:rgba(255,255,255,.15)}
+.c-card.is-selected{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}
+.c-card.is-focus{background:#f0f0e7;color:#15251a;border-color:#fff;transform:translate3d(0,-8px,0) scale(1.035);box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.c-card-art{position:absolute;left:30px;right:30px;top:17px;height:126px;display:flex;align-items:center;justify-content:center}
+.c-mark{height:74px;max-width:150px;object-fit:contain;filter:brightness(0) invert(1);opacity:.83}
+.c-card.is-focus .c-mark{filter:brightness(0);opacity:.94}
+.c-mark.c-mark-xbox{height:145px;max-width:210px;width:210px;filter:none!important;opacity:1}
+.c-mark.c-mark-airplay{height:83px;max-width:130px}
+.c-mark.c-mark-netflix{height:85px;max-width:65px}
+.c-mark.c-mark-youtube{height:64px}
+.c-mark.c-mark-primevideo{height:68px;max-width:145px}
+.c-card-name{position:absolute;left:26px;right:22px;bottom:45px;font-size:27px;font-weight:600;letter-spacing:-.7px;white-space:nowrap}
+.c-card-meta{position:absolute;left:26px;bottom:21px;font-size:15px;letter-spacing:.2px;opacity:.46}
+.c-wordmark{text-align:center;font-family:CinemaDisplay,Arial,sans-serif;line-height:1;letter-spacing:-1px}
+.c-wordmark>span{display:block;font-size:20px;font-weight:650;letter-spacing:3px}.c-wordmark>strong{font-size:56px;display:block;font-weight:700;margin-top:2px}
+.c-wordmark-hotstar>strong{font-size:38px}.c-wordmark-hotstar>span{font-size:27px;letter-spacing:-1px}
+.c-footer{position:absolute;left:120px;right:120px;bottom:54px;display:flex;justify-content:space-between;align-items:center;font-size:18px;color:rgba(255,255,255,.38)}
+.c-footer>span:first-child{display:flex;align-items:center}.c-arrow{font-size:22px;margin-right:12px}.c-footer-sep{width:1px;height:18px;background:rgba(255,255,255,.22);margin:0 24px}.c-footer .c-key{font-size:12px;line-height:18px;margin-right:9px;opacity:.7}.c-position{font-variant-numeric:tabular-nums;letter-spacing:4px;font-size:16px}
+.c-switch{position:absolute;left:120px;top:238px;right:120px;bottom:100px;animation:c-enter 500ms cubic-bezier(.16,1,.3,1)}
+.c-switch-art{height:145px;width:200px;display:flex;align-items:center;justify-content:flex-start;margin-bottom:44px}
+.c-switch-art .c-mark{max-width:170px;height:100px;opacity:1}.c-switch-art .c-mark-xbox{height:160px;width:250px;max-width:250px;margin-left:-30px}
+.c-switch-verb{font-size:30px;color:rgba(255,255,255,.55);margin-bottom:16px;letter-spacing:-.5px}
+.c-switch h2{font-family:CinemaDisplay,Arial,sans-serif;font-weight:580;font-size:104px;line-height:1.08;letter-spacing:-5px}
+.c-progress{height:3px;width:520px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:40px;border-radius:3px}
+.c-progress>span{display:block;width:40%;height:100%;background:var(--c-accent);animation:c-loading 1400ms ease-in-out infinite}
+@keyframes c-loading{0%{transform:translateX(-110%)}100%{transform:translateX(350%)}}
+.c-switch-hint{font-size:22px;line-height:34px;color:rgba(255,255,255,.5);margin-top:28px;max-width:650px}
+.c-cancel{position:absolute;left:0;bottom:0;font-size:19px;color:rgba(255,255,255,.5)}
+.c-launching .c-hero,.c-launching .c-window,.c-launching .c-footer{opacity:0;pointer-events:none}
+.c-launching .c-utils{visibility:hidden}
+.c-toast{position:absolute;left:120px;bottom:110px;padding:15px 22px;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#15231e;font-size:21px;opacity:0;transform:translateY(10px);transition:opacity 200ms,transform 200ms;pointer-events:none}
+.c-toast.is-visible{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.c-bg,.c-card,.c-cards,.c-toast{transition:none!important}.c-enter>*,.c-switch{animation:none!important}.c-progress>span{animation:none;width:100%;opacity:.55}}

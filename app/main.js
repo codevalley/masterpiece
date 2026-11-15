@@ -25,6 +25,15 @@
     { id: 'applemusic', name: 'Apple Music', mark: true, appId: 'org.tizen.apple.apple-music' }
   ];
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
+  // Personal home defaults; saved choices still take precedence on updates.
+  APPS = APPS.concat([
+    { id: 'xbox', name: 'Xbox', appId: 'local.xbox', mark: false },
+    { id: 'com.samsung.tv.airplay-app-2', name: 'AirPlay', appId: 'com.samsung.tv.airplay-app-2', mark: false },
+    { id: 'rJeHak5zRg.Spotify', name: 'Spotify', appId: 'rJeHak5zRg.Spotify', brand: 'spotify', mark: true },
+    { id: 'EUKHUxrGQA.SonyLIV', name: 'SonyLIV', appId: 'EUKHUxrGQA.SonyLIV', mark: false },
+    { id: 'fiZNCxMH9Y.Hotstar', name: 'JioHotstar', appId: 'fiZNCxMH9Y.Hotstar', mark: false }
+  ]);
+  var DEFAULT_HOME = ['xbox', 'com.samsung.tv.airplay-app-2', 'netflix', 'primevideo', 'appletv', 'rJeHak5zRg.Spotify', 'youtube', 'EUKHUxrGQA.SonyLIV', 'fiZNCxMH9Y.Hotstar'];
   var WALLS = window.CleanFrameWallpapers || [{ id: 'misty', name: 'Misty coast', tone: 'light', ut: { tr: 'mist', br: 'mist' }, frostVeil: .20 }];
   var ADAPTIVE_INK = window.CleanFrameAdaptiveInk || {};
   WALLS.forEach(function (w) { w.ut = w.ut || { tr: 'light', br: 'light' }; w.frostVeil = w.frostVeil || .12; });
@@ -338,7 +347,7 @@
       if (!app(id) && id.indexOf('.') > 0) APPS.push({ id: id, appId: id, name: id.split('.').pop(), mark: false });
       if (app(id)) h.push(id);
     });
-    if (!h.length) h = PRIMARY.slice();
+    if (!h.length) h = DEFAULT_HOME.slice();
     (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
@@ -461,7 +470,16 @@
     if (!a || busy) return;
     if (S.c.home.indexOf(id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = id; write(c, 'Last app'); }
     S.press = id; S.lastLaunch = a.name;
-    perform(a.name, function (done) { FrameDevice.launchApp(a.appId, done); });
+    if (window.FrameCinema && window.FrameCinema.previewLaunch(a)) return;
+    if (window.FrameCinema) window.FrameCinema.startLaunch(a);
+    perform(a.name, function (done) {
+      function finished(err) {
+        if (window.FrameCinema) window.FrameCinema.finishLaunch();
+        done(err);
+      }
+      if (id === 'xbox') FrameDevice.setSource(2, finished);
+      else FrameDevice.launchApp(a.appId, finished);
+    });
   }
   function refreshCatalog() {
     var request, oldFocus;
@@ -472,7 +490,7 @@
       catalog.loading = false;
       if (err) { catalog.error = err.message || 'Could not read installed apps.'; if (!catalog.loaded) ALPHA = []; render(); return; }
       oldFocus = top().id === 'apps' ? ALPHA[top().f.i] : null;
-      ALPHA = [];
+      ALPHA = ['xbox', 'com.samsung.tv.airplay-app-2'];
       entries.forEach(function (entry) {
         var id = PRIMARY.indexOf(entry.brand) >= 0 ? entry.brand : entry.appId, a;
         if (!safeId(id) || !safeId(entry.appId) || ALPHA.indexOf(id) >= 0) return;
@@ -494,7 +512,7 @@
   function utils() { return ['art', 'apps', 'settings']; }
   /* prev/next run along the apps; out goes to the controls, inn comes back (or to a per-app action). */
   function axes() {
-    var v = S.c.layout === 'list';
+    var v = S.c.layout === 'list' && !window.FrameCinema;
     return { prev: v ? 'up' : 'left', next: v ? 'down' : 'right', out: v ? 'right' : 'up', inn: v ? 'left' : 'down' };
   }
   function utilAction(u) {
@@ -534,7 +552,7 @@
   V.home = {
     key: function (t, k) {
       var f = t.f, h = S.c.home, U = utils(), x = axes(), i = ensureSel();
-      if (S.c.layout === 'list') { listHomeKey(t, k, i, U); return; }
+      if (S.c.layout === 'list' && !window.FrameCinema) { listHomeKey(t, k, i, U); return; }
       if (f.zone === 'util') {
         f.u = clamp(f.u, 0, U.length - 1);
         if (k === x.prev && f.u > 0) f.u--;
@@ -988,6 +1006,7 @@
   /* ---------- Dispatch ---------- */
   function norm() { var t = top(), v = V[t.id]; if (v.norm) v.norm(t); }
   function press(k) {
+    if (window.FrameCinema && window.FrameCinema.handleKey(k)) return;
     norm();
     var t = top();
     V[t.id].key(t, k);
@@ -1071,6 +1090,11 @@
 
   function renderHome(t) {
     var hs = homeState(t);
+    if (window.FrameCinema && t.id === 'home') {
+      window.FrameCinema.render(homeEl, { apps: S.c.home.map(function (id) { return app(id); }), index: hs.i, zone: hs.zone, util: hs.u, clock: clockText() });
+      return;
+    }
+    homeEl.classList.remove('cinematic');
     renderCaption(t, hs);
     renderUtils(hs);
     if (S.c.layout === 'list') renderList(hs);
@@ -1792,7 +1816,8 @@
   function updateClock() {
     clearTimeout(clockTimer);
     if (document.hidden) return;
-    if (top().id === 'home' || isSettingsDetail(top())) renderCaption(top(), homeState(top()));
+    if (window.FrameCinema && top().id === 'home') renderHome(top());
+    else if (top().id === 'home' || isSettingsDetail(top())) renderCaption(top(), homeState(top()));
     clockTimer = setTimeout(updateClock, 60000 - (Date.now() % 60000) + 30);
   }
   function focusStage() { try { stage.focus({ preventScroll: true }); } catch (e) { stage.focus(); } }
