@@ -126,11 +126,15 @@ try {
   assert.match(await cls(pg),/\bc-small\b/); assert.match(await cls(pg),/\bm-(warm|charcoal)\b/); assert.match(await cls(pg),/\bd-shadowbox\b/);
   await wait(pg,()=>ShoreQA.ready());
   await pg.evaluate(()=>ShoreQA.scene('settings'));
-  assert.equal(await pg.evaluate(()=>ShoreQA.state().focusAction),'settings.group.gallery','Gallery is the first Settings row');
-  assert.deepEqual(await pg.evaluate(()=>ShoreQA.actions().filter(a=>/^settings\.(group\.|editor)/.test(a))),['settings.group.gallery','settings.group.background','settings.group.typography','settings.group.focus','settings.editor','settings.group.samsung'],'six rows: Gallery replaces the dock-only Layout');
-  await pg.evaluate(()=>ShoreQA.activate('settings.group.gallery'));
-  assert.equal(await pg.evaluate(()=>ShoreQA.state().settingsGroup),'gallery');
-  for(const a of ['choice.clock.gallery','choice.mat.charcoal','choice.depth.deep']) assert.ok(await pg.evaluate(a=>ShoreQA.activate(a),a),a);
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().focusAction),'settings.group.clock','Clock is the first Settings row');
+  assert.deepEqual(await pg.evaluate(()=>ShoreQA.actions().filter(a=>/^settings\.(group\.|editor)/.test(a))),['settings.group.clock','settings.group.mat','settings.group.depth','settings.editor','settings.group.samsung'],'the wall\'s own choices, then Apps on Home and Samsung; no dock-era rows');
+  for(const [g,a] of [['clock','choice.clock.gallery'],['mat','choice.mat.charcoal'],['depth','choice.depth.deep']]){
+   await pg.evaluate(g=>ShoreQA.activate('settings.group.'+g),g);
+   assert.equal(await pg.evaluate(()=>ShoreQA.state().settingsGroup),g);
+   assert.ok(await pg.evaluate(a=>ShoreQA.activate(a),a),a);
+   await pg.evaluate(()=>ShoreQA.activate('settings.back'));
+  }
+  assert.match(await pg.locator('.settings-group[data-id="mat"] .settings-group-value').textContent(),/Charcoal/);
   const look=await pg.evaluate(()=>JSON.parse(localStorage.getItem('cleanframe.home.v1')).look);
   assert.equal(look.clock,'gallery'); assert.equal(look.mat,'charcoal'); assert.equal(look.depth,'deep');
   await pg.reload(); await wait(pg,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
@@ -172,8 +176,9 @@ try {
   const lum=await pg.evaluate(()=>{const c=getComputedStyle(document.querySelector('.g-cell.is-sel .g-br')).backgroundColor.match(/\d+/g).map(Number);return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255;});
   assert.ok(lum>0.6,'selected icon is light on charcoal: '+lum);
   await wait(pg,()=>ShoreQA.ready());
-  await pg.evaluate(()=>{ShoreQA.scene('settings');ShoreQA.activate('settings.group.gallery');});
+  await pg.evaluate(()=>{ShoreQA.scene('settings');ShoreQA.activate('settings.group.mat');});
   assert.equal(await pg.evaluate(()=>document.querySelector('.home').classList.contains('cinematic')),true,'the Settings preview shows the wall, not the dock');
+  assert.match(await pg.evaluate(()=>document.querySelector('.gallery').className),/\bis-rest\b/,'the preview shows the wall at rest (where the gallery clock lives)');
   await pg.evaluate(()=>ShoreQA.activate('choice.mat.warm'));
   await wait(pg,()=>/\bm-warm\b/.test(document.querySelector('.gallery').className));
   await pg.close();

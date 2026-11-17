@@ -276,8 +276,10 @@
     c = !!c;
     if (c === covered) return;
     covered = c;
-    if (c) clearTimeout(idleTimer);
-    else if (root && (mode === 'rest' || mode === 'awake')) wake();
+    if (!root) return;
+    /* Under Settings the wall rests (its preview shows the resting wall, gallery clock included); uncovering wakes it. */
+    if (c) { clearTimeout(idleTimer); if (mode === 'awake') setMode('rest'); }
+    else if (mode === 'rest' || mode === 'awake') wake();
   }
   function rest() { clearTimeout(idleTimer); setMode('rest'); restyleLater(); }
   /* While the wall rests, the same app is re-hung in another style now and then (Art Mode-like rotation). */

@@ -57,7 +57,7 @@
     clock: ['off', 'small', 'gallery'], mat: ['warm', 'charcoal', 'auto'], depth: ['flat', 'shadowbox', 'deep'] };
   var LOOK_NAMES = { bg: 'Background', layout: 'Layout', apps: 'Apps', font: 'Font', controls: 'Home controls', focus: 'Focus', material: 'Material', clock: 'Clock', mat: 'Mat', depth: 'Depth' };
   var VALUE_NAMES = { dark: 'Dark', light: 'Light', photo: 'Photo', list: 'List', dock: 'Dock', type: 'Type', glass: 'Glass', soft: 'Soft', frost: 'Frost', tint: 'Clear tint', icons: 'Icons', both: 'Icons and text', text: 'Text',
-    off: 'Off', small: 'Small', gallery: 'Gallery', warm: 'Warm', charcoal: 'Charcoal', auto: 'Auto', flat: 'Flat', shadowbox: 'Shadow', deep: 'Deep' };
+    off: 'Off', small: 'Small', gallery: 'Gallery', warm: 'Warm white', charcoal: 'Charcoal', auto: 'Auto', flat: 'Flat', shadowbox: 'Shadow', deep: 'Deep' };
   var UTIL = { art: ['Art Mode', 'art'], apps: ['All apps', 'apps'], arrange: ['Arrange', 'arrange'], samsung: ['Samsung Home', 'home'], settings: ['Settings', 'settings'] };
   var MSG = {
     leave: { title: 'Leave Home?', line: 'Open Samsung Home?', note: '', actions: [['stay', 'Stay'], ['samsung', 'Samsung Home']] }
@@ -84,7 +84,7 @@
   var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var S = {
     variant: 'B', geom: 'broad', c: null, stack: null,
-    sel: null, selIdx: 0, lastUtil: 0, appsFocus: null, settingsFocus: window.FrameCinema ? 'gallery' : 'background', appearanceFocus: 'bg', detailFocus: {},
+    sel: null, selIdx: 0, lastUtil: 0, appsFocus: null, settingsFocus: window.FrameCinema ? 'clock' : 'background', appearanceFocus: 'bg', detailFocus: {},
     undo: [], removedAt: {}, note: null, err: null,
     writes: 0, failed: 0, log: [], logN: 0, lastLaunch: null, press: null,
     wallShown: null, wallPending: null, wallError: null,
@@ -530,7 +530,7 @@
   function addAppsRoute() { openEditor('home'); }
   function openSettings() { push({ id: 'settings', f: { id: S.settingsFocus } }); }
   function openAppearance(group) {
-    var axis = { background: 'bg', layout: 'layout', typography: 'font', focus: 'focus', gallery: 'clock' }[group];
+    var axis = { background: 'bg', layout: 'layout', typography: 'font', focus: 'focus', clock: 'clock', mat: 'mat', depth: 'depth' }[group];
     var action = S.detailFocus[group] || (axis ? 'choice.' + axis + '.' + S.c[axis] : group === 'rotation' ? 'rotation.' + S.c.mode : 'samsung.home');
     push({ id: 'appearance', group: group, f: { action: action } });
   }
@@ -848,8 +848,13 @@
       { id: 'focus', label: 'Focus', value: VALUE_NAMES[S.c.focus] + (materialApplies() ? ', ' + VALUE_NAMES[S.c.material] : '') },
       { id: 'editor', label: 'Apps on Home', value: n + (n === 1 ? ' app' : ' apps') },
       { id: 'samsung', label: 'Samsung', value: 'Home and TV settings' }];
-    /* Under the gallery, Layout (dock or list) has no effect; Gallery takes its place so the list still fits. */
-    if (window.FrameCinema) { rows = rows.filter(function (r) { return r.id !== 'layout'; }); rows.unshift({ id: 'gallery', label: 'Gallery', value: VALUE_NAMES[S.c.clock] + ' clock, ' + VALUE_NAMES[S.c.mat] + ' mat' }); }
+    /* Under the gallery, Background, Layout, Typography and Focus only styled the old Home; the wall's own choices replace them.
+       Their saved values stay, for the dock layout. */
+    if (window.FrameCinema) rows = [
+      { id: 'clock', label: 'Clock', value: VALUE_NAMES[S.c.clock] },
+      { id: 'mat', label: 'Mat', value: S.c.mat === 'auto' ? 'Auto · charcoal at night' : VALUE_NAMES[S.c.mat] },
+      { id: 'depth', label: 'Depth', value: VALUE_NAMES[S.c.depth] }
+    ].concat(rows.filter(function (r) { return r.id === 'editor' || r.id === 'samsung'; }));
     return rows;
   }
   function settingsIds() { return settingsRows().map(function (r) { return r.id; }); }
@@ -870,7 +875,7 @@
     if (id === 'editor') openEditor('settings');
     else openAppearance(id);
   }
-  var DETAIL_NAMES = { gallery: 'Gallery', background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs' };
+  var DETAIL_NAMES = { clock: 'Clock', mat: 'Mat', depth: 'Depth', background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs' };
   function choice(axis, value, disabled) {
     return { action: axis === 'mode' ? 'rotation.' + value : 'choice.' + axis + '.' + value, axis: axis, value: value, disabled: !!disabled,
       label: axis === 'font' ? FONTS[value].name : axis === 'mode' ? MODES.filter(function (m) { return m.id === value; })[0].name : value === 'both' ? 'Both' : VALUE_NAMES[value] };
@@ -893,11 +898,9 @@
       { id: 'controls', title: 'Home controls', horizontal: true, items: options('controls', ['text', 'icons', 'both']) }
     ];
     if (t.group === 'typography') return [{ id: 'font', title: '', items: options('font', LOOK_VALUES.font) }];
-    if (t.group === 'gallery') return [
-      { id: 'clock', title: 'Clock', horizontal: true, items: options('clock', LOOK_VALUES.clock) },
-      { id: 'mat', title: 'Mat', horizontal: true, items: options('mat', LOOK_VALUES.mat), reason: 'Auto switches to charcoal from 22:30 to 06:00.' },
-      { id: 'depth', title: 'Depth', horizontal: true, items: options('depth', LOOK_VALUES.depth) }
-    ];
+    if (t.group === 'clock') return [{ id: 'clock', title: '', items: options('clock', LOOK_VALUES.clock), reason: 'Gallery shows the time and date under the painting while the wall rests.' }];
+    if (t.group === 'mat') return [{ id: 'mat', title: '', items: options('mat', LOOK_VALUES.mat), reason: 'Auto switches to charcoal from 22:30 to 06:00.' }];
+    if (t.group === 'depth') return [{ id: 'depth', title: '', items: options('depth', LOOK_VALUES.depth), reason: 'How deeply the painting sits behind the mat.' }];
     if (t.group === 'focus') return [
       { id: 'focus', title: 'Focus style', horizontal: true, items: options('focus', ['type', 'glass']) },
       { id: 'material', title: 'Material', horizontal: true, items: options('material', ['soft', 'frost', 'tint'], inactive),
