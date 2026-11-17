@@ -77,7 +77,7 @@
       '<div class="g-mat g-l"><div class="g-matc g-l"></div><div class="g-matc g-l"></div><div class="g-box"></div><div class="g-bevel"></div></div>' +
       '<div class="g-light g-l"></div><div class="g-night g-l"></div><div class="g-lveil g-l"></div>' +
       '<div class="g-ui g-l">' +
-        '<div class="g-top"><span class="g-ut" data-z="util" data-i="0" data-action="util.art">Art Mode</span><span class="g-ut" data-z="util" data-i="1" data-action="util.apps">All apps</span><span class="g-ut" data-z="util" data-i="2" data-action="util.settings">Settings</span><time class="g-clock"></time></div>' +
+        '<div class="g-top"><span class="g-ut" data-z="util" data-i="0" data-action="util.art">Art Mode</span><span class="g-ut" data-z="util" data-i="1" data-action="util.apps">All apps</span><span class="g-ut" data-z="util" data-i="2" data-action="util.samsung">Samsung Home</span><span class="g-ut" data-z="util" data-i="3" data-action="util.settings">Settings</span><time class="g-clock"></time></div>' +
         '<div class="g-plac"><div class="g-pn"></div><div class="g-pc"></div></div>' +
         '<nav class="g-idx" aria-label="Your apps"><div class="g-brass"></div></nav>' +
         '<div class="g-lp" aria-live="polite"><div class="g-lmark"></div><div class="g-lv"></div><div><span class="g-ln"><span class="g-lname"></span><span class="g-hl"></span></span></div><div class="g-lnote"></div><div class="g-lsub">Back &nbsp;·&nbsp; return to the wall</div></div>' +

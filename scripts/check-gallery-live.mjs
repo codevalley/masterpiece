@@ -63,6 +63,21 @@ try {
   assert.equal((await state(pg)).mode,'awake','the wall wakes when uncovered');
   await pg.close();
  }
+ // Samsung Home sits on the top bar (third), and the Home editor has no stale "Then scroll" break.
+ {
+  const pg=await fresh();
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowUp');
+  assert.deepEqual(await pg.$$eval('.g-ut',e=>e.map(x=>x.textContent)),['Art Mode','All apps','Samsung Home','Settings']);
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowRight');await pg.keyboard.press('Enter');
+  assert.equal(await pg.evaluate(()=>calls.at(-1)),'com.samsung.tv.csfs','Samsung Home launches csfs');
+  await pg.evaluate(()=>{pending&&pending.ok();});
+  await pg.evaluate(()=>ShoreQA.scene('editor'));
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().view),'editor');
+  assert.equal(await pg.locator('.ed-order-break').evaluate(e=>e.classList.contains('is-on')),false,'no scroll break on the gallery');
+  const ys=await pg.$$eval('.ed-home .er',rows=>rows.map(r=>new DOMMatrixReadOnly(getComputedStyle(r).transform).m42));
+  assert.ok(ys.length>=6); assert.equal(ys[5]-ys[4],80,'row 6 sits directly under row 5');
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
