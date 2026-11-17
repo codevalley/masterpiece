@@ -95,12 +95,14 @@
     return '<span class="' + cls + ' g-word">' + esc(t.word || '') + '</span>';
   }
 
+  /* A mat is four slabs that slide (transform only) between the even rest window and the awake window. */
+  var MATC = '<div class="g-matc g-l"><div class="g-slab s-t"></div><div class="g-slab s-b"></div><div class="g-slab s-l"></div><div class="g-slab s-r"></div></div>';
   function init(parent) {
     root = document.createElement('section');
     root.className = 'gallery'; root.setAttribute('aria-label', 'Home');
     root.innerHTML =
       '<div class="g-art g-l"></div><div class="g-art g-l"></div>' +
-      '<div class="g-mat g-l"><div class="g-matc g-l"></div><div class="g-matc g-l"></div><div class="g-box"></div><div class="g-bevel"></div></div>' +
+      '<div class="g-mat g-l">' + MATC + MATC + '<div class="g-depth g-l"><div class="g-box"></div><div class="g-bevel"></div></div></div>' +
       '<div class="g-light g-l"></div><div class="g-night g-l"></div><div class="g-lveil g-l"></div>' +
       '<div class="g-ui g-l">' +
         '<div class="g-top"><span class="g-ut" data-z="util" data-i="0" data-action="util.art">Art Mode</span><span class="g-ut" data-z="util" data-i="1" data-action="util.apps">All apps</span><span class="g-ut" data-z="util" data-i="2" data-action="util.samsung">Samsung Home</span><span class="g-ut" data-z="util" data-i="3" data-action="util.settings">Settings</span><time class="g-clock"></time></div>' +
@@ -163,7 +165,7 @@
     }
     ca = 1 - ca;
     var mi = mats[1 - cm], mo = mats[cm];
-    mi.style.borderColor = t.mat; mi.style.zIndex = '2'; mo.style.zIndex = '1';
+    mi.style.setProperty('--mat', t.mat); mi.style.zIndex = '2'; mo.style.zIndex = '1';
     if (instant) { mi.style.transition = 'none'; mo.style.transition = 'none'; }
     mi.style.opacity = '1'; mo.style.opacity = '0';
     if (instant) { void mi.offsetWidth; mi.style.transition = ''; mo.style.transition = ''; }

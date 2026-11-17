@@ -100,6 +100,23 @@ try {
   assert.ok(top.indexOf('/'+ART[sel]+'-')>=0,'top painting layer matches: '+top);
   await pg.close();
  }
+ // The breathing mat: an even mat at rest (window 120..1800 x 120..960), today's window when awake.
+ {
+  const pg=await fresh();
+  const geo=()=>pg.evaluate(()=>{const m=e=>new DOMMatrixReadOnly(getComputedStyle(e).transform);
+   const art=[...document.querySelectorAll('.g-art.is-on')].sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
+   return {scale:m(art).a,artY:m(art).m42,top:m(document.querySelector('.g-matc .s-t')).m42,left:m(document.querySelector('.g-matc .s-l')).m41,depthX:m(document.querySelector('.g-depth')).a};});
+  await pg.waitForTimeout(800);
+  let g=await geo();
+  assert.ok(Math.abs(g.scale-.875)<.002 && Math.abs(g.artY)<.5,'rest art fills the even window: '+JSON.stringify(g));
+  assert.equal(g.top,40,'top mat ends at 120 at rest'); assert.equal(g.left,-72,'left mat ends at 120 at rest');
+  assert.ok(Math.abs(g.depthX-1680/1536)<.002,'shadowbox follows the rest window');
+  await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(800);
+  g=await geo();
+  assert.ok(Math.abs(g.scale-.8)<.002 && Math.abs(g.artY+28)<.5,'awake art in today\'s window: '+JSON.stringify(g));
+  assert.equal(g.top,0); assert.equal(g.left,0); assert.ok(Math.abs(g.depthX-1)<.002);
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
