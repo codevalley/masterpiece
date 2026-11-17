@@ -37,10 +37,12 @@
 .g-depth{-webkit-transform-origin:960px 512px;transform-origin:960px 512px;transition:transform 600ms cubic-bezier(.16,1,.3,1)}
 .is-rest .g-depth{-webkit-transform:translate3d(0,28px,0) scale(1.09375,.97222);transform:translate3d(0,28px,0) scale(1.09375,.97222)}
 .g-box{position:absolute;left:192px;top:80px;width:1536px;height:864px;
-  background:linear-gradient(180deg,rgba(40,28,16,.34),rgba(40,28,16,.12) 9px,rgba(40,28,16,0) 26px),
-             linear-gradient(90deg,rgba(40,28,16,.24),rgba(40,28,16,0) 16px),
-             linear-gradient(270deg,rgba(40,28,16,.08),rgba(40,28,16,0) 8px)}
-.g-bevel{position:absolute;left:185px;top:73px;width:1550px;height:878px;box-sizing:border-box;border:7px solid;border-color:#d6ccb9 #e9e2d3 #f6f1e7 #e2dacb;opacity:.95}
+  background:linear-gradient(180deg,rgba(30,20,10,.42),rgba(30,20,10,.16) 12px,rgba(30,20,10,0) 34px),
+             linear-gradient(90deg,rgba(30,20,10,.28),rgba(30,20,10,0) 20px),
+             linear-gradient(270deg,rgba(30,20,10,.1),rgba(30,20,10,0) 10px),
+             linear-gradient(0deg,rgba(30,20,10,.06),rgba(30,20,10,0) 6px)}
+/* The bevel is the mat's cut edge: a whiter core catching the light, slightly shaded on the upper and left faces. */
+.g-bevel{position:absolute;left:183px;top:71px;width:1554px;height:882px;box-sizing:border-box;border:9px solid;border-color:#EFE9DE #FAF7F0 #FFFFFF #F2EDE3}
 
 .g-light{z-index:6;pointer-events:none;
   background:radial-gradient(ellipse 52% 62% at 50% -8%,rgba(255,224,182,.20),rgba(255,224,182,.06) 55%,rgba(255,224,182,0) 78%),
@@ -136,8 +138,8 @@
 
 /* Depth: flat drops the shadowbox and bevel; deep carves the window further into the mat. */
 .d-flat .g-depth{visibility:hidden}
-.d-deep .g-box{background:linear-gradient(180deg,rgba(40,28,16,.5),rgba(40,28,16,.18) 14px,rgba(40,28,16,0) 40px),
-  linear-gradient(90deg,rgba(40,28,16,.34),rgba(40,28,16,0) 24px),
-  linear-gradient(270deg,rgba(40,28,16,.12),rgba(40,28,16,0) 12px),
-  linear-gradient(0deg,rgba(40,28,16,.1),rgba(40,28,16,0) 10px)}
-.d-deep .g-bevel{left:182px;top:70px;width:1556px;height:884px;border-width:10px}
+.d-deep .g-box{background:linear-gradient(180deg,rgba(30,20,10,.62),rgba(30,20,10,.32) 22px,rgba(30,20,10,.1) 56px,rgba(30,20,10,0) 90px),
+  linear-gradient(90deg,rgba(30,20,10,.46),rgba(30,20,10,.14) 26px,rgba(30,20,10,0) 56px),
+  linear-gradient(270deg,rgba(30,20,10,.16),rgba(30,20,10,0) 22px),
+  linear-gradient(0deg,rgba(30,20,10,.1),rgba(30,20,10,0) 12px)}
+.d-deep .g-bevel{left:178px;top:66px;width:1564px;height:892px;border-width:14px;border-color:#E6DFD2 #F8F4EC #FFFFFF #EAE3D7}
