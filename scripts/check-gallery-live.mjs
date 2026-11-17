@@ -78,6 +78,28 @@ try {
   assert.ok(ys.length>=6); assert.equal(ys[5]-ys[4],80,'row 6 sits directly under row 5');
   await pg.close();
  }
+ // Paintings swap only once decoded; rapid browsing lands on the last selection's painting.
+ {
+  const ART={xbox:'xbox','com.samsung.tv.airplay-app-2':'airplay',netflix:'netflix',primevideo:'prime',appletv:'appletv','rJeHak5zRg.Spotify':'spotify',youtube:'youtube','EUKHUxrGQA.SonyLIV':'sonyliv','fiZNCxMH9Y.Hotstar':'hotstar'};
+  const pg=await fresh();
+  await pg.keyboard.press('ArrowRight');
+  await pg.keyboard.press('ArrowRight');
+  await wait(pg,()=>typeof FrameCinema.state().swapMs==='number' && FrameCinema.state().art.shown===FrameCinema.state().art.requested && FrameCinema.state().art.requests>1);
+  // Slow images: each selection's painting is requested while the previous one is still loading.
+  // The first requested painting is the slowest, so it arrives after the newer ones and must not win.
+  let n=0;
+  await pg.route('**/assets/gallery/*.jpg',async r=>{const d=n++===0?2500:100;await new Promise(f=>setTimeout(f,d));await r.continue();});
+  const before=(await state(pg)).art.requests;
+  for(let i=0;i<3;i++){await pg.keyboard.press('ArrowRight');await pg.waitForTimeout(320);}
+  assert.equal((await state(pg)).art.requests,before+3,'each dwell asked for a painting');
+  await wait(pg,()=>{const a=FrameCinema.state().art;return a.shown===a.requested;});
+  await pg.waitForTimeout(3000);
+  const sel=await pg.evaluate(()=>ShoreQA.state().selected), art=await pg.evaluate(()=>FrameCinema.state().art);
+  assert.ok(art.shown.indexOf('/'+ART[sel]+'-')>=0,'the last selection is on the wall: '+sel+' '+art.shown);
+  const top=await pg.$$eval('.g-art.is-on',els=>els.sort((a,b)=>b.style.zIndex-a.style.zIndex)[0].style.backgroundImage);
+  assert.ok(top.indexOf('/'+ART[sel]+'-')>=0,'top painting layer matches: '+top);
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

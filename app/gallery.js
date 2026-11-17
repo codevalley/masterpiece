@@ -37,6 +37,7 @@
   var model = null, order = '', hungId = null, sel = -1, ca = 0, cm = 0, z = 2;
   var mode = 'rest', token = 0, timers = [], dwellTimer = 0, idleTimer = 0, slowTimer = 0, restyleTimer = 0, placTimer = 0;
   var lastStyle = {}, nextStyle = {}, launchedId = null, covered = false;
+  var held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function theme(a) {
@@ -51,18 +52,43 @@
     do { s = STYLES[Math.floor(Math.random() * STYLES.length)]; } while (s === prev && STYLES.length > 1);
     return s;
   }
-  /* Each hang shows a fresh style; the next one is chosen and decoded ahead of time. */
+  /* Each hang shows a fresh style; the next one is chosen ahead so it can be decoded before it is needed. */
   function styleFor(art) {
     var s = nextStyle[art] || pickStyle(art);
     lastStyle[art] = s; nextStyle[art] = pickStyle(art);
-    var img = new Image(); img.src = ART + art + '-' + nextStyle[art] + '.jpg';
     return s;
   }
-  function preload(a) {
-    var t = theme(a);
-    if (!t.art) return;
-    if (!nextStyle[t.art]) nextStyle[t.art] = pickStyle(t.art);
-    var img = new Image(); img.src = ART + t.art + '-' + nextStyle[t.art] + '.jpg';
+  function urlFor(art, style) { return ART + art + '-' + style + '.jpg'; }
+  /* Decoded paintings are held so a swap never waits on the TV's JPEG decoder. Only a few are kept (about 8 MB each). */
+  function ready(url, cb) {
+    var h = held[url];
+    if (!h) {
+      h = held[url] = { img: new Image(), done: false, cbs: [] };
+      var img = h.img, fin = function () {
+        if (h.done) return;
+        h.done = true;
+        var cbs = h.cbs; h.cbs = [];
+        cbs.forEach(function (f) { f(); });
+      };
+      img.onload = function () { if (img.decode) img.decode().then(fin, fin); else fin(); };
+      img.onerror = fin;
+      img.src = url;
+    }
+    if (h.done) cb(); else h.cbs.push(cb);
+  }
+  /* Keep the hung painting and the next painting of the selected app and its two neighbours; release the rest. */
+  function keepNear(index) {
+    if (!model) return;
+    var keep = {}, i, a, t, u;
+    if (artUrl.shown) keep[artUrl.shown] = 1;
+    if (artUrl.requested) keep[artUrl.requested] = 1;
+    for (i = index - 1; i <= index + 1; i++) {
+      a = model.apps[i]; t = theme(a);
+      if (!a || !t.art) continue;
+      if (!nextStyle[t.art]) nextStyle[t.art] = pickStyle(t.art);
+      u = urlFor(t.art, nextStyle[t.art]); keep[u] = 1; ready(u, function () {});
+    }
+    for (u in held) if (held.hasOwnProperty(u) && !keep[u]) delete held[u];
   }
   function markHtml(t, cls) {
     if (t.icon) return '<span class="' + cls + ' g-mask" style="-webkit-mask-image:url(' + esc(t.icon) + ');mask-image:url(' + esc(t.icon) + ')"></span>';
@@ -100,12 +126,29 @@
     if (!t.art) return esc(t.kind);
     return '<i>' + esc(t.titles[STYLES.indexOf(style)]) + '</i> · ' + esc(MEDIUM[style]) + ' · ' + esc(t.kind);
   }
+  /* Hang a painting: choose its style now (the placard needs it) and swap it in once decoded, or after SWAP_WAIT_MS. */
   function hang(a, instant) {
-    var t = theme(a), inc = arts[1 - ca], out = arts[ca], style = t.art ? styleFor(t.art) : null;
+    var t = theme(a), style = t.art ? styleFor(t.art) : null, url = t.art ? urlFor(t.art, style) : null;
+    var my = ++hangReq, t0 = Date.now(), done = false, go;
     hungId = a ? a.id : null;
-    inc.style.backgroundImage = t.art ? 'url(' + ART + t.art + '-' + style + '.jpg)' : 'none';
-    inc.className = 'g-art g-l' + (t.art ? '' : ' g-blank');
-    inc.innerHTML = t.art ? '' : markHtml(t, 'g-blankmark');
+    artUrl.requested = url; artUrl.requests++;
+    go = function () {
+      if (done || my !== hangReq) return;
+      done = true;
+      swapMs = Date.now() - t0;
+      if (window.console && url) window.console.log('[gallery] swap ' + swapMs + 'ms ' + url);
+      swap(t, url, style, instant);
+      if (model) keepNear(model.index);
+    };
+    if (url) { ready(url, go); setTimeout(go, SWAP_WAIT_MS); } else go();
+    return style;
+  }
+  function swap(t, url, style, instant) {
+    var inc = arts[1 - ca], out = arts[ca];
+    artUrl.shown = url;
+    inc.style.backgroundImage = url ? 'url(' + url + ')' : 'none';
+    inc.className = 'g-art g-l' + (url ? '' : ' g-blank');
+    inc.innerHTML = url ? '' : markHtml(t, 'g-blankmark');
     inc.style.zIndex = String(++z);
     root.setAttribute('data-style', style || '');
     if (instant || reduced) {
@@ -126,7 +169,6 @@
     if (instant) { void mi.offsetWidth; mi.style.transition = ''; mo.style.transition = ''; }
     cm = 1 - cm;
     root.style.setProperty('--g-veil', t.veil);
-    return style;
   }
   function placard(a, style, instant) {
     var t = theme(a);
@@ -272,7 +314,6 @@
       c.setAttribute('data-z', 'app'); c.setAttribute('data-i', String(n)); c.setAttribute('data-action', 'app.' + a.id); c.setAttribute('aria-label', t.label);
       c.innerHTML = markHtml(t, 'g-ink') + markHtml(t, 'g-br');
       idx.appendChild(c);
-      preload(a);
     });
   }
   function render(parent, m) {
@@ -287,6 +328,7 @@
       var s = a ? hang(a, true) : null; placard(a, s, true); sel = m.index; setMode('rest'); restyleLater();
     } else if (m.index !== sel) {
       sel = m.index;
+      keepNear(sel);
       placard(a, a && theme(a).art ? nextStyle[theme(a).art] : null);
       clearTimeout(dwellTimer);
       dwellTimer = setTimeout(function () {
@@ -313,6 +355,6 @@
     finishLaunch: finishLaunch,
     handleKey: handleKey,
     setCovered: setCovered,
-    state: function () { return { covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
+    state: function () { return { swapMs: swapMs, art: { requested: artUrl.requested, shown: artUrl.shown, requests: artUrl.requests }, covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
   };
 }());
