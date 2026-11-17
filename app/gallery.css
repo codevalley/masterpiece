@@ -128,7 +128,7 @@
 .c-off .g-clock{visibility:hidden}
 
 /* Mat: charcoal ignores the brand tint; ink lightens so the placard, icons and labels stay legible. */
-.m-charcoal .g-slab{background:#2E2B28}
+.g-matc.is-charcoal .g-slab{background:#2E2B28}
 .m-charcoal .g-bevel{border-color:#3a3632 #34302c #2a2724 #312d29}
 .m-charcoal .g-pn{color:#EDE6DA}
 .m-charcoal .g-pc,.m-charcoal .g-pc i,.m-charcoal .g-ut,.m-charcoal .g-clock,.m-charcoal .g-gclock{color:#B9AE9C}

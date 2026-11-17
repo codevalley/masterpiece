@@ -248,6 +248,39 @@ try {
   assert.equal(await pg.evaluate(()=>document.querySelector('.g-light').className.indexOf('is-dip')),-1,'no light dip on a painting change');
   await pg.close();
  }
+ // A quick look at a neighbour whose painting hasn't arrived, then straight back: the wall keeps the painting it shows.
+ {
+  const pg=await fresh();
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowRight');
+  await wait(pg,()=>{const a=FrameCinema.state().art;return a.requests>1 && a.shown===a.requested;});
+  await pg.waitForTimeout(1500);
+  await pg.route('**/assets/gallery/*.jpg',()=>{}); // new paintings never arrive
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowRight');await pg.waitForTimeout(400); // two over: past the prepared neighbours
+  const before=await state(pg);
+  assert.notEqual(before.art.requested,before.art.shown,'the neighbour\'s painting is still on its way');
+  await pg.keyboard.press('ArrowLeft');await pg.keyboard.press('ArrowLeft');await pg.waitForTimeout(1600);
+  const after=await state(pg);
+  assert.equal(after.art.shown,before.art.shown,'the shown painting stays');
+  assert.equal(after.art.requests,before.art.requests,'no new style is requested for the app already on the wall');
+  await pg.close();
+ }
+ // Mat colour changes fade: charcoal belongs to one of the two cross-fading mats, never switched in place.
+ {
+  const mats=pg=>pg.evaluate(()=>[...document.querySelectorAll('.g-matc')].map(m=>({on:m.style.opacity!=='0',charcoal:m.classList.contains('is-charcoal')})));
+  const pg=await fresh(false,{version:2,look:{bg:'photo',mat:'charcoal'}});
+  assert.deepEqual((await mats(pg)).filter(m=>m.on).map(m=>m.charcoal),[true],'a charcoal start shows a charcoal mat at once');
+  await pg.close();
+  const p2=await fresh();
+  await wait(p2,()=>ShoreQA.ready());
+  const before=await mats(p2);
+  await p2.evaluate(()=>{ShoreQA.scene('settings');ShoreQA.activate('settings.group.mat');ShoreQA.activate('choice.mat.charcoal');});
+  await wait(p2,()=>/\bm-charcoal\b/.test(document.querySelector('.gallery').className));
+  const after=await mats(p2);
+  assert.deepEqual(after.filter(m=>m.on).map(m=>m.charcoal),[true],'the charcoal mat fades in');
+  assert.deepEqual(after.filter(m=>!m.on).map(m=>m.charcoal),[false],'the warm mat fades out');
+  assert.notDeepEqual(after.map(m=>m.on),before.map(m=>m.on),'the two mats swapped');
+  await p2.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

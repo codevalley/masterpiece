@@ -33,3 +33,12 @@ test('an unknown recipe or style is refused', () => {
   assert.notEqual(run('no-such-app', '--dry-run').status, 0);
   assert.notEqual(run('crunchyroll', '--only', 'cubist', '--dry-run').status, 0);
 });
+
+test('a network failure names the style, exits non-zero and never prints the key', () => {
+  const r = spawnSync(process.execPath, ['scripts/make-art.mjs', 'crunchyroll', '--only', 'gouache', '--force'], {
+    encoding: 'utf8', env: {...process.env, OPENAI_API_KEY: 'sk-test-not-a-real-key-1234', OPENAI_BASE_URL: 'http://127.0.0.1:9'}
+  });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /gouache: failed/);
+  assert.doesNotMatch(r.stdout + r.stderr, /sk-test|1234|Bearer/);
+});

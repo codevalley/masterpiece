@@ -45,7 +45,7 @@
   var gClockEl, lookCls = ' c-small m-warm d-shadowbox';
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  var held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
+  var shownId = null, matMode = null, held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function norm(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
@@ -170,7 +170,7 @@
   }
   function swap(a, t, url, style, instant) {
     var inc = arts[1 - ca], out = arts[ca];
-    artUrl.shown = url; standShown = !url;
+    artUrl.shown = url; standShown = !url; shownId = a ? a.id : null;
     inc.className = 'g-art g-l' + (url ? '' : ' g-stand');
     inc.innerHTML = '';
     /* The prepared Image element itself goes on the wall, so the TV paints the bitmap it already decoded. */
@@ -188,6 +188,7 @@
     }
     ca = 1 - ca;
     var mi = mats[1 - cm], mo = mats[cm];
+    mi.className = 'g-matc g-l' + (matMode === 'charcoal' ? ' is-charcoal' : '');
     mi.style.setProperty('--mat', t.mat); mi.style.zIndex = '2'; mo.style.zIndex = '1';
     if (instant) { mi.style.transition = 'none'; mo.style.transition = 'none'; }
     mi.style.opacity = '1'; mo.style.opacity = '0';
@@ -438,7 +439,14 @@
       dwellTimer = setTimeout(function () {
         if (mode !== 'awake' && mode !== 'rest') return;
         var cur = model.apps[model.index];
-        if (cur && cur.id !== hungId) { var st = hang(cur); placard(cur, st, true); }
+        if (!cur) return;
+        /* Back on the app already on the wall: cancel the neighbour's pending painting and keep this one. */
+        if (cur.id === shownId) {
+          if (hungId !== shownId) { hangReq++; hungId = shownId; artUrl.requested = artUrl.shown; }
+          placard(cur, theme(cur).art ? lastStyle[theme(cur).art] : null, true);
+          return;
+        }
+        if (cur.id !== hungId) { var st = hang(cur); placard(cur, st, true); }
       }, DWELL_MS);
     }
     var cells = idx.querySelectorAll('.g-cell'), i;
@@ -454,10 +462,20 @@
     nightEl.style.opacity = String(night); nightEl.className = 'g-night g-l' + (night > 0 ? ' is-on' : '');
   }
 
+  /* Mat colour changes cross-fade the two mats (opacity only); the first one is set in place. */
+  function matTo(mat) {
+    var first = matMode === null, mi = mats[1 - cm], mo = mats[cm], cls = 'g-matc g-l' + (mat === 'charcoal' ? ' is-charcoal' : '');
+    matMode = mat;
+    if (first) { mo.className = cls; mi.className = cls; return; }
+    mi.className = cls; mi.style.setProperty('--mat', mo.style.getPropertyValue('--mat'));
+    mi.style.zIndex = '2'; mo.style.zIndex = '1'; mi.style.opacity = '1'; mo.style.opacity = '0';
+    cm = 1 - cm;
+  }
   /* Owner choices from Settings > Gallery. Auto mat follows the night veil: charcoal from 22:30 to 06:00. */
   function applyLook(look, time) {
     var clock = look.clock || 'small', mat = look.mat || 'warm', depth = look.depth || 'shadowbox', d = new Date();
     if (mat === 'auto') mat = nightLevel() >= 0.18 ? 'charcoal' : 'warm';
+    if (mat !== matMode) matTo(mat);
     lookCls = ' c-' + clock + ' m-' + mat + ' d-' + depth;
     root.className = 'gallery is-' + mode + lookCls;
     gClockEl.textContent = time + ' · ' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];

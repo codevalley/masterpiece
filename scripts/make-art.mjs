@@ -26,6 +26,10 @@ const STYLE = {
 };
 
 function fail(message) { console.error(message); process.exit(1); }
+// OPENAI_BASE_URL exists for tests (a closed local port); real runs use the OpenAI API.
+const API = (process.env.OPENAI_BASE_URL || 'https://api.openai.com').replace(/\/$/, '');
+// API errors can echo a masked key; strip anything key-like before printing.
+const safe = text => String(text).replace(/sk-[A-Za-z0-9_*.-]+/g, '[key]');
 export function promptFor(recipe, style) {
   return BASE.replace('{brand}', recipe.name).replace('{cues}', recipe.cues) +
     MARK.replace('{mark}', recipe.mark).replace('{scene}', recipe.scenes[style]) + STYLE[style];
@@ -51,14 +55,18 @@ let failed = 0;
 await Promise.all(styles.map(async style => {
   const out = outDir + key + '-' + style + '.jpg', raw = rawDir + 'raw-' + style + '.png';
   if (existsSync(out) && !force) { console.log(style + ': exists, skipped (use --force to remake)'); return; }
-  const res = await fetch('https://api.openai.com/v1/images/generations', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY},
-    body: JSON.stringify({model: 'gpt-image-2.6-sunburst', quality: 'high', size: '1536x1024', prompt: promptFor(recipe, style)})
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok || !body.data) { failed++; console.error(style + ': failed: ' + ((body.error && body.error.message) || res.status)); return; }
-  writeFileSync(raw, Buffer.from(body.data[0].b64_json, 'base64'));
+  let res, body;
+  try {
+    res = await fetch(API + '/v1/images/generations', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY},
+      body: JSON.stringify({model: 'gpt-image-2.6-sunburst', quality: 'high', size: '1536x1024', prompt: promptFor(recipe, style)})
+    });
+    body = await res.json().catch(() => ({}));
+  } catch (error) { failed++; console.error(style + ': failed: could not reach the image API (' + (error.cause && error.cause.code || error.message) + ')'); return; }
+  const b64 = body.data && body.data[0] && body.data[0].b64_json;
+  if (!res.ok || !b64) { failed++; console.error(style + ': failed: ' + safe((body.error && body.error.message) || (res.ok ? 'no image in the response' : 'HTTP ' + res.status))); return; }
+  writeFileSync(raw, Buffer.from(b64, 'base64'));
   const ff = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', raw, '-vf', 'scale=1920:1280:flags=lanczos,crop=1920:1080', '-q:v', '4', out]);
   if (ff.status !== 0) { failed++; console.error(style + ': crop failed: ' + ff.stderr); return; }
   console.log(style + ': app/assets/gallery/' + key + '-' + style + '.jpg');
