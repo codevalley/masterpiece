@@ -36,7 +36,7 @@
   var root, arts = [], mats = [], light, nightEl, plac, pName, pCredit, idx, brass, topEl, utEls, clockEl, lp, lMark, lVerb, lName, lNote, lSub, demo;
   var model = null, order = '', hungId = null, sel = -1, ca = 0, cm = 0, z = 2;
   var mode = 'rest', token = 0, timers = [], dwellTimer = 0, idleTimer = 0, slowTimer = 0, restyleTimer = 0, placTimer = 0;
-  var lastStyle = {}, nextStyle = {}, launchedId = null;
+  var lastStyle = {}, nextStyle = {}, launchedId = null, covered = false;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function theme(a) {
@@ -144,9 +144,18 @@
   }
   function bumpIdle() {
     clearTimeout(idleTimer);
+    if (covered) return;
     idleTimer = setTimeout(function () { if (mode === 'awake') rest(); }, IDLE_MS);
   }
   function wake() { setMode('awake'); bumpIdle(); }
+  /* Another view (All apps, Settings, a message) sits over Home: no idle sleep under it; uncovering wakes the wall. */
+  function setCovered(c) {
+    c = !!c;
+    if (c === covered) return;
+    covered = c;
+    if (c) clearTimeout(idleTimer);
+    else if (root && (mode === 'rest' || mode === 'awake')) wake();
+  }
   function rest() { clearTimeout(idleTimer); setMode('rest'); restyleLater(); }
   /* While the wall rests, the same app is re-hung in another style now and then (Art Mode-like rotation). */
   function restyleLater() {
@@ -303,6 +312,7 @@
     startLaunch: startLaunch,
     finishLaunch: finishLaunch,
     handleKey: handleKey,
-    state: function () { return { active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
+    setCovered: setCovered,
+    state: function () { return { covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
   };
 }());

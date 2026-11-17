@@ -1007,7 +1007,8 @@
   /* ---------- Dispatch ---------- */
   function norm() { var t = top(), v = V[t.id]; if (v.norm) v.norm(t); }
   function press(k) {
-    if (window.FrameCinema && window.FrameCinema.handleKey(k)) return;
+    /* The wall only listens while Home is on top; All apps, Settings and messages get every key. */
+    if (window.FrameCinema && top().id === 'home' && window.FrameCinema.handleKey(k)) return;
     norm();
     var t = top();
     V[t.id].key(t, k);
@@ -1067,6 +1068,7 @@
     if (!adaptive && shown.dockClockInk) stage.style.setProperty('--dock-clock-ink', shown.dockClockInk);
     else stage.style.removeProperty('--dock-clock-ink');
     applyHomeFont();
+    if (window.FrameCinema) window.FrameCinema.setCovered(t.id !== 'home');
     if (!sheet) renderHome(t);
     renderSheet(t, sheet);
     renderAppearance(t);

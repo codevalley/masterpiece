@@ -4,16 +4,24 @@ import {openPreview} from './browser.mjs';
 const p=await openPreview({publicFonts:true});
 const state=page=>page.evaluate(()=>FrameCinema.state());
 const wait=(page,fn,arg)=>page.waitForFunction(fn,arg,{timeout:8000,polling:50});
-try {
- const page=await p.browser.newPage();
- await page.addInitScript(()=>{
+const mocks=()=>{
   window.calls=[];window.pending=null;
   window.tizen={application:{launch:(id,ok,fail)=>{calls.push(id);window.pending={ok,fail};}},
    systeminfo:{getPropertyValue:(_key,ok)=>ok({connected:[{type:'HDMI',number:2}],disconnected:[]})},
    tvwindow:{setSource:(src,ok)=>{calls.push(src.number);ok(src);}}};
- });
+};
+const view=page=>page.evaluate(()=>ShoreQA.state().view);
+async function fresh(clock){
+ const page=await p.browser.newPage();
+ page.on('pageerror',e=>{throw e;});
+ if(clock) await page.clock.install();
+ await page.addInitScript(mocks);
  await page.goto(p.baseURL+'/home/?gallery=tv');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
+ return page;
+}
+try {
+ const page=await fresh();
  assert.equal((await state(page)).mode,'rest');
  // Rest: the first arrow only wakes; the selection does not move.
  const before=(await state(page)).selected;
@@ -43,6 +51,18 @@ try {
  assert.match(await page.locator('.g-lv').textContent(),/Couldn/);
  assert.notEqual(await page.evaluate(()=>ShoreQA.state().view),'message');
  await wait(page,()=>!FrameCinema.state().active);
+ // Covered: All apps open longer than the idle time; Back still closes it and the wall is awake again.
+ {
+  const pg=await fresh(true);
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowUp');
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('Enter');
+  assert.equal(await view(pg),'apps');
+  await pg.clock.fastForward(13000);
+  await pg.keyboard.press('Escape');
+  assert.equal(await view(pg),'home','Back closes All apps after the idle time');
+  assert.equal((await state(pg)).mode,'awake','the wall wakes when uncovered');
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
