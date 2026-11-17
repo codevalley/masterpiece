@@ -329,6 +329,53 @@ try {
   assert.deepEqual([r.canvas,r.w,r.h,r.cached],['CANVAS',256,134,true]);
   await pg.close();
  }
+ // Phase 2 — All apps as the collection: wall apps first in wall order, a rule, then the rest A–Z; flat framed paintings.
+ {
+  const CAT=[['org.tizen.netflix-app','Netflix'],['org.tizen.primevideo','Prime Video'],['com.samsung.tv.aria-video','Apple TV'],['9Ur5IzDKqV.TizenYouTube','YouTube'],
+   ['rJeHak5zRg.Spotify','Spotify'],['EUKHUxrGQA.SonyLIV','SonyLIV'],['fiZNCxMH9Y.Hotstar','JioHotstar'],['AbCdEfGhIj.Crunchyroll','Crunchyroll'],['QwErTyUiOp.Plex','Plex'],
+   ['ZxCvBnMaSd.SpotifyMusic','Spotify - Music and Podcasts and a very long name']];
+  const pg=await p.browser.newPage();
+  await pg.addInitScript(mocks);
+  await pg.addInitScript(cat=>{window.CAT=cat;tizen.application.getAppsInfo=ok=>setTimeout(()=>ok(window.CAT.map(([id,name])=>({id,name,show:true,iconPath:''}))),10);},CAT);
+  await pg.goto(p.baseURL+'/home/?gallery=tv');
+  await wait(pg,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowUp');await pg.keyboard.press('ArrowRight');await pg.keyboard.press('Enter');
+  await wait(pg,()=>ShoreQA.state().view==='apps' && ShoreQA.state().catalog.loaded);
+  await pg.waitForTimeout(200);
+  const labels=await pg.$$eval('.gt',ts=>ts.map(t=>({name:t.querySelector('.label').textContent,x:+t.style.transform.match(/\(([-\d.]+)px/)[1],y:+t.style.transform.match(/,\s*([-\d.]+)px/)[1]})).sort((a,b)=>a.y-b.y||a.x-b.x).map(t=>t.name));
+  assert.deepEqual(labels.slice(0,9),['Xbox','AirPlay','Netflix','Prime Video','Apple TV','Spotify','YouTube','SonyLIV','JioHotstar'],'wall apps first, in wall order');
+  assert.deepEqual(labels.slice(9),['Crunchyroll','Plex','Spotify - Music and Podcasts and a very long name'],'then the collection A–Z');
+  assert.equal((await pg.locator('.gt-sep').textContent()).trim(),'In the collection');
+  assert.match(await pg.locator('.s-sub').textContent(),/^12 apps · 9 hang on the wall$/);
+  const tile=await pg.evaluate(()=>{const t=[...document.querySelectorAll('.gt')].find(x=>x.querySelector('.label').textContent==='Netflix'),m=t.querySelector('.gt-mat'),cs=getComputedStyle(m);
+   const c=[...document.querySelectorAll('.gt')].find(x=>x.querySelector('.label').textContent==='Plex');
+   return {img:!!t.querySelector('img[src*="/thumbs/"]'),cred:t.querySelector('.gt-cred').textContent,dot:!!t.querySelector('.gt-dot'),bg:cs.backgroundColor,shadow:cs.boxShadow,outline:cs.outlineStyle,
+    plexDot:!!c.querySelector('.gt-dot'),plexCanvas:!!c.querySelector('.gt-win canvas'),plexCred:c.querySelector('.gt-cred').textContent};});
+  assert.ok(tile.img && tile.dot && /^On Home · /.test(tile.cred),'wall tile: thumbnail, dot, On Home: '+JSON.stringify(tile));
+  assert.equal(tile.bg,'rgb(239, 233, 221)'); assert.equal(tile.shadow,'none'); assert.equal(tile.outline,'none');
+  assert.ok(!tile.plexDot && tile.plexCanvas && tile.plexCred==='your apps','collection tile: no dot, stand-in: '+JSON.stringify(tile));
+  const long=await pg.evaluate(()=>{const ts=[...document.querySelectorAll('.gt')],t=ts.find(x=>/very long/.test(x.querySelector('.label').textContent)),l=t.querySelector('.label');return {over:l.scrollWidth>l.clientWidth,right:l.getBoundingClientRect().right,tileRight:t.getBoundingClientRect().right};});
+  assert.ok(long.over && long.right<=long.tileRight+0.5,'long name ellipsised within its tile: '+JSON.stringify(long));
+  // Navigation across the rule by column: wall rows are slots 0-4 and 5-8; the collection starts on row 3 (slot 10).
+  const focus=()=>pg.evaluate(()=>{const f=document.querySelector('.gt.is-focus');return f?f.querySelector('.label').textContent:null;});
+  if(await focus()===null) await pg.keyboard.press('ArrowDown'); // opened while the catalogue loaded: focus starts on the header
+  assert.equal(await focus(),'Xbox','first tile');
+  for(let i=0;i<3;i++) await pg.keyboard.press('ArrowRight');
+  await pg.keyboard.press('ArrowDown');
+  assert.equal(await focus(),'JioHotstar','row 2, column 4');
+  await pg.keyboard.press('ArrowDown');
+  assert.equal(await focus(),'Spotify - Music and Podcasts and a very long name','down across the rule: nearest in a shorter row (column 3)');
+  await pg.keyboard.press('ArrowUp');
+  assert.equal(await focus(),'SonyLIV','up across the rule: same column (3)');
+  await pg.keyboard.press('ArrowDown');await pg.keyboard.press('ArrowLeft');
+  assert.equal(await focus(),'Plex');
+  // A catalogue refresh keeps focus on the same app.
+  await pg.evaluate(()=>{window.CAT.push(['AaAaAaAaAa.Aardvark','Aardvark TV']);});
+  await pg.evaluate(()=>ShoreQA.scene('apps'));
+  await wait(pg,()=>[...document.querySelectorAll('.gt .label')].some(l=>l.textContent==='Aardvark TV'));
+  assert.equal(await focus(),'Plex','focus stays on Plex after a refresh');
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

@@ -7,6 +7,8 @@
   var CAP = 9, SCRIM_Y = 560;
   var DOCK_MODES = { both: { tw: 288, th: 200, pitch: 296 }, text: { tw: 288, th: 104, pitch: 296 }, icons: { tw: 176, th: 144, pitch: 184 } };
   var GRID_ROW = 240, GRID_COL = 344, COLS = 5;
+  /* The gallery's collection: 280 px framed tiles on a 314 px pitch, 250 px rows (gallery.js loads first). */
+  if (window.FrameCinema) { GRID_ROW = 250; GRID_COL = 314; }
   var ED_ROW = 80, ED_SEP = 56, ED_VIEW = 752;
   var PH_TOP = 220, PH_PITCH = 128, PH_FULL = 5, PH_HEIGHT = 944, PH_COMPACT_TOP = 144, PH_COMPACT_PITCH = 88, PH_COMPACT_VISIBLE = 9;
   var WALL_VISIBLE = 6, WALL_ROW = 92, WALL_DELAY = 200;
@@ -495,7 +497,7 @@
       if (request !== catalog.request) return;
       catalog.loading = false;
       if (err) { catalog.error = err.message || 'Could not read installed apps.'; if (!catalog.loaded) ALPHA = []; render(); return; }
-      oldFocus = top().id === 'apps' ? ALPHA[top().f.i] : null;
+      oldFocus = top().id === 'apps' ? appsItems()[top().f.i] : null;
       ALPHA = ['xbox', 'com.samsung.tv.airplay-app-2'];
       entries.forEach(function (entry) {
         var id = PRIMARY.indexOf(entry.brand) >= 0 ? entry.brand : entry.appId, a;
@@ -509,7 +511,7 @@
       });
       ALPHA.sort(function (a, b) { return app(a).name.toLowerCase().localeCompare(app(b).name.toLowerCase()); });
       catalog.loaded = true; catalog.error = null; catalog.revision++;
-      if (top().id === 'apps' && oldFocus && ALPHA.indexOf(oldFocus) >= 0) top().f.i = ALPHA.indexOf(oldFocus);
+      if (top().id === 'apps' && oldFocus && appsItems().indexOf(oldFocus) >= 0) top().f.i = appsItems().indexOf(oldFocus);
       norm(); render();
     });
   }
@@ -539,7 +541,7 @@
   }
   function openMessage(key) { push({ id: 'message', msg: key, f: { b: 0 } }); }
   function openApps() {
-    var e = { id: 'apps', mode: 'browse', top: 0, f: { zone: 'grid', i: Math.max(0, ALPHA.indexOf(S.appsFocus)), h: 0 } };
+    var e = { id: 'apps', mode: 'browse', top: 0, f: { zone: 'grid', i: Math.max(0, appsItems().indexOf(S.appsFocus)), h: 0 } };
     push(e); refreshCatalog(); return e;
   }
   function openEditor(origin) {
@@ -709,8 +711,32 @@
   };
 
   /* ---------- Installed apps ---------- */
-  function appsItems() { return catalog.error ? [] : ALPHA; }
-  function appsHead() { return catalog.error ? [['retry', 'Try again', '', '']] : [['editor', 'Apps on Home', '', 'home']]; }
+  function appsItems() { return appsLayout().items; }
+  /* Under the gallery, All apps lists the wall's apps first (wall order), then the rest A–Z from a fresh row,
+     under an "In the collection" rule. slots[i] is item i's grid slot; split is the first collection item (or -1). */
+  var GRID_SEP = 44;
+  function appsLayout() {
+    var all = catalog.error ? [] : ALPHA, wallIds, rest, slots = [], start, i;
+    if (!galleryOn()) return { items: all, slots: all.map(function (x, n) { return n; }), split: -1 };
+    wallIds = S.c.home.filter(function (id) { return all.indexOf(id) >= 0; });
+    rest = all.filter(function (id) { return wallIds.indexOf(id) < 0; });
+    start = Math.ceil(wallIds.length / COLS) * COLS;
+    for (i = 0; i < wallIds.length; i++) slots.push(i);
+    for (i = 0; i < rest.length; i++) slots.push(start + i);
+    return { items: wallIds.concat(rest), slots: slots, split: wallIds.length && rest.length ? wallIds.length : -1 };
+  }
+  function gridRowY(row, L) { return row * GRID_ROW + (L.split >= 0 && row >= Math.floor(L.slots[L.split] / COLS) ? GRID_SEP : 0); }
+  /* Up/down by column across rows (and across the rule): the item in the target row nearest the current column. */
+  function gridStep(L, i, dRow) {
+    var row = Math.floor(L.slots[i] / COLS) + dRow, col = L.slots[i] % COLS, best = -1, bestD = 99, j, d;
+    for (j = 0; j < L.items.length; j++) {
+      if (Math.floor(L.slots[j] / COLS) !== row) continue;
+      d = Math.abs(L.slots[j] % COLS - col);
+      if (d < bestD) { bestD = d; best = j; }
+    }
+    return best;
+  }
+  function appsHead() { return catalog.error ? [['retry', 'Try again', '', '']] : galleryOn() ? [['editor', 'Apps on Home', '', 'home'], ['wall', 'Back to the wall', '', '']] : [['editor', 'Apps on Home', '', 'home']]; }
   V.apps = {
     sheet: true,
     norm: function (t) {
@@ -719,21 +745,24 @@
       if (!n) t.f.zone = 'head';
     },
     key: function (t, k) {
-      var f = t.f, items = appsItems(), n = items.length, col = f.i % COLS, row = Math.floor(f.i / COLS);
+      var f = t.f, L = appsLayout(), items = L.items, n = items.length, slot = L.slots[f.i] || 0, col = slot % COLS, next, heads = appsHead().length;
       if (k === 'back') { pop(); return; }
       if (f.zone === 'head') {
+        f.h = clamp(f.h || 0, 0, heads - 1);
         if (k === 'down' && n) f.zone = 'grid';
-        else if (k === 'ok') { if (catalog.error) refreshCatalog(); else openEditor('apps'); }
+        else if (k === 'left' && f.h > 0) f.h--;
+        else if (k === 'right' && f.h < heads - 1) f.h++;
+        else if (k === 'ok') { if (catalog.error) refreshCatalog(); else if (appsHead()[f.h][0] === 'wall') pop(); else openEditor('apps'); }
         return;
       }
-      if (k === 'left' && col > 0) f.i--;
-      else if (k === 'right' && col < COLS - 1 && f.i < n - 1) f.i++;
-      else if (k === 'down' && row < Math.ceil(n / COLS) - 1) f.i = Math.min(f.i + COLS, n - 1);
-      else if (k === 'up') { if (row > 0) f.i -= COLS; else f.zone = 'head'; }
+      if (k === 'left' && col > 0 && f.i > 0 && L.slots[f.i - 1] === slot - 1) f.i--;
+      else if (k === 'right' && col < COLS - 1 && f.i < n - 1 && L.slots[f.i + 1] === slot + 1) f.i++;
+      else if (k === 'down') { next = gridStep(L, f.i, 1); if (next >= 0) f.i = next; }
+      else if (k === 'up') { next = gridStep(L, f.i, -1); if (next >= 0) f.i = next; else f.zone = 'head'; }
       else if (k === 'ok' && n) launch(items[f.i]);
       S.appsFocus = items[f.i] || null;
     },
-    point: function (t, z, i) { if (z === 'grid') { t.f.zone = 'grid'; t.f.i = i; } else if (z === 'head') t.f.zone = 'head'; else return; this.key(t, 'ok'); }
+    point: function (t, z, i) { if (z === 'grid') { t.f.zone = 'grid'; t.f.i = i; } else if (z === 'head') { t.f.zone = 'head'; t.f.h = i; } else return; this.key(t, 'ok'); }
   };
 
   /* ---------- B: two-zone Home editor ---------- */
@@ -1576,7 +1605,7 @@
   var FRAMES = {
     apps: function () {
       return kicker('The collection') + '<h2 class="s-title" data-slot="title"></h2><p class="s-sub" data-slot="sub"></p><div class="s-head" data-slot="head"></div>'
-        + '<div class="grid-view" data-slot="view"><div class="grid-in" data-slot="grid"></div></div>'
+        + '<div class="grid-view" data-slot="view"><div class="grid-in" data-slot="grid">' + (galleryOn() ? '<div class="gt-sep" data-slot="sep">In the collection</div>' : '') + '</div></div>'
         + '<div class="row-cue grid-before" data-slot="before" aria-hidden="true">' + icon('up') + '</div><div class="row-cue grid-after" data-slot="after" aria-hidden="true">' + icon('down') + '</div>';
     },
     editor: function () {
@@ -1593,27 +1622,42 @@
     }
   };
   function gridTileHtml(id) {
-    var a = app(id), state = onHome(id) ? badge(true) + '<span>On Home</span>' : '';
+    var a = app(id), art, state;
+    if (galleryOn()) {
+      /* A small framed painting (or a stand-in, appended after) with a museum label. */
+      art = window.FrameCinema.artFor(a);
+      return '<span class="gt-mat"><span class="gt-win">' + (art.thumb ? '<img src="' + esc(art.thumb) + '" alt="">' : '') + '</span></span>'
+        + '<span class="label">' + esc(a.name) + '</span><span class="gt-cred">' + (onHome(id) ? '<i class="gt-dot"></i>On Home · ' : '') + esc(art.kind) + '</span>';
+    }
+    state = onHome(id) ? badge(true) + '<span>On Home</span>' : '';
     return '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state">' + state + '</span>';
   }
   var FILLS = {
     apps: function (t, el) {
-      var f = t.f, items = appsItems(), n = items.length, rows = Math.ceil(n / COLS), vis = 3, row = Math.floor(f.i / COLS);
+      var f = t.f, L = appsLayout(), items = L.items, n = items.length, rows = n ? Math.floor(L.slots[n - 1] / COLS) + 1 : 0, vis = 3, row = n ? Math.floor(L.slots[f.i] / COLS) : 0, g = galleryOn();
       setHTML(el.title, 'All apps');
-      setHTML(el.sub, esc(catalog.loading ? 'Loading installed apps…' : catalog.error || (!n ? 'No installed apps found.' : '')));
-      setHTML(el.head, headButtons(appsHead(), f.zone === 'head' ? 0 : -1, 'apps'));
+      setHTML(el.sub, esc(g ? (catalog.loading && !n ? 'Reading the apps on your TV…' : catalog.error ? 'Couldn’t read the apps on your TV.' : !n ? 'No apps found on your TV.' : n + ' apps · ' + S.c.home.filter(function (id) { return items.indexOf(id) >= 0; }).length + ' hang on the wall')
+        : catalog.loading ? 'Loading installed apps…' : catalog.error || (!n ? 'No installed apps found.' : '')));
+      setHTML(el.head, headButtons(appsHead(), f.zone === 'head' ? (f.h || 0) : -1, 'apps'));
       el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
       if (f.zone === 'grid') { if (row < t.top) t.top = row; if (row > t.top + vis - 1) t.top = row - vis + 1; }
       t.top = clamp(t.top, 0, Math.max(0, rows - vis));
       keyed(el.grid, items.map(function (id) { return { key: id, id: id }; }), function (tile, it, i) {
         var focus = f.zone === 'grid' && i === f.i;
+        var win;
         setContent(tile, [it.id, app(it.id).name, onHome(it.id)].join('|'), function () { return gridTileHtml(it.id); });
+        win = g ? tile.querySelector('.gt-win') : null;
+        if (win && !win.firstChild) win.appendChild(window.FrameCinema.standInThumb(app(it.id)));
         tile.className = 'gt' + (focus ? ' is-focus' : '');
-        tile.style.transform = 'translate3d(' + ((i % COLS) * GRID_COL) + 'px,' + (Math.floor(i / COLS) * GRID_ROW) + 'px,0)';
+        tile.style.transform = 'translate3d(' + ((L.slots[i] % COLS) * GRID_COL) + 'px,' + gridRowY(Math.floor(L.slots[i] / COLS), L) + 'px,0)';
         tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', app(it.id).name);
         attrs(tile, 'grid', i, 'apps.open.' + it.id);
       });
-      el.grid.style.transform = 'translate3d(0,' + (-t.top * GRID_ROW) + 'px,0)';
+      el.grid.style.transform = 'translate3d(0,' + (-gridRowY(t.top, L)) + 'px,0)';
+      if (el.sep) {
+        el.sep.style.display = L.split >= 0 ? 'block' : 'none';
+        if (L.split >= 0) el.sep.style.transform = 'translate3d(0,' + (Math.floor(L.slots[L.split] / COLS) * GRID_ROW) + 'px,0)';
+      }
       el.view.className = 'grid-view' + (t.top > 0 ? ' more-before' : '') + (rows - t.top > vis ? ' more-after' : '');
       el.before.className = 'row-cue grid-before' + (t.top > 0 ? ' is-on' : '');
       el.after.className = 'row-cue grid-after' + (rows - t.top > vis ? ' is-on' : '');
