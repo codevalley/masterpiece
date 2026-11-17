@@ -11,11 +11,12 @@ const mocks=()=>{
    tvwindow:{setSource:(src,ok)=>{calls.push(src.number);ok(src);}}};
 };
 const view=page=>page.evaluate(()=>ShoreQA.state().view);
-async function fresh(clock){
+async function fresh(clock,seed){
  const page=await p.browser.newPage();
  page.on('pageerror',e=>{throw e;});
  if(clock) await page.clock.install();
  await page.addInitScript(mocks);
+ if(seed) await page.addInitScript(v=>{if(!sessionStorage.getItem('seeded')){localStorage.setItem('cleanframe.home.v1',v);sessionStorage.setItem('seeded','1');}},JSON.stringify(seed));
  await page.goto(p.baseURL+'/home/?gallery=tv');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
  return page;
@@ -138,6 +139,24 @@ try {
   await pg.reload(); await wait(pg,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
   const d=await cls(pg); assert.match(d,/\bc-small\b/); assert.match(d,/\bd-shadowbox\b/);
   assert.equal(await pg.evaluate(()=>ShoreQA.state().look.mat),'warm','unknown mat falls back to warm');
+  await pg.close();
+ }
+ // Themes match by app name; an app without paintings gets a calm generated stand-in, even if its icon is missing.
+ {
+  const errors=[];
+  const pg=await fresh(false,{version:2,look:{bg:'photo'},dock:['xbox','Q.Flix','Y.Plain'],appRecords:[
+   {id:'Q.Flix',appId:'Q.Flix',name:'Netflix',icon:''},{id:'Y.Plain',appId:'Y.Plain',name:'Plain',icon:'/missing/plain-icon.png'}]});
+  pg.on('pageerror',e=>errors.push(e));
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowRight');
+  await wait(pg,()=>FrameCinema.state().selected==='Q.Flix' && FrameCinema.state().art.shown);
+  assert.match((await state(pg)).art.shown,/\/netflix-/,'an unknown id named Netflix gets the Netflix paintings');
+  assert.equal((await state(pg)).standIn,false);
+  await pg.keyboard.press('ArrowRight');
+  await wait(pg,()=>FrameCinema.state().selected==='Y.Plain' && FrameCinema.state().art.shown===null && FrameCinema.state().art.requests>2);
+  assert.equal((await state(pg)).standIn,true);
+  assert.equal(await pg.evaluate(()=>[...document.querySelectorAll('.g-art.is-on')].sort((a,b)=>b.style.zIndex-a.style.zIndex)[0].querySelectorAll('canvas').length),1,'stand-in canvas on the wall');
+  await pg.waitForTimeout(500);
+  assert.deepEqual(errors,[]);
   await pg.close();
  }
  // The packaged file entry point activates the gallery without a URL flag.

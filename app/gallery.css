@@ -18,9 +18,7 @@
 .is-rest .g-art{-webkit-transform:translate3d(0,0,0) scale(.875);transform:translate3d(0,0,0) scale(.875)}
 .is-rest .g-art.is-pre{-webkit-transform:translate3d(36px,0,0) scale(.875);transform:translate3d(36px,0,0) scale(.875)}
 .g-art.is-off{opacity:0;transition:none}
-.g-blank{background:#efe9dd}
-.g-blankmark{position:absolute;left:810px;top:390px;width:300px;height:300px;color:#6E6458}
-.g-blankmark.g-word{font-family:GalleryDisplay,Georgia,serif;font-size:200px;line-height:300px;text-align:center}
+.g-stand canvas{display:block;width:1920px;height:1080px}
 
 /* The mat: two slab sets cross-faded by opacity (brand tint); slabs and the shadowbox slide/scale between
    the awake window (192,80)-(1728,944) and the even rest window (120,120)-(1800,960). */

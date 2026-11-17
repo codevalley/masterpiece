@@ -37,15 +37,21 @@
   var model = null, order = '', hungId = null, sel = -1, ca = 0, cm = 0, z = 2;
   var mode = 'rest', token = 0, timers = [], dwellTimer = 0, idleTimer = 0, slowTimer = 0, restyleTimer = 0, placTimer = 0;
   var lastStyle = {}, nextStyle = {}, launchedId = null, covered = false;
+  var stands = {}, standShown = false;
+  var STAND_PALETTE = ['#C2563A', '#3B6EA5', '#4F8A5B', '#B88A2E', '#7A4E9A', '#2E8C8C'];
   var gClockEl, lookCls = ' c-small m-warm d-shadowbox';
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function norm(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  /* By native ID first; then by app name, so paintings made for an app (e.g. Crunchyroll) find it whatever its TV ID. */
   function theme(a) {
-    var t = a && THEMES[a.id];
+    var t = a && THEMES[a.id], k, n;
     if (t) return t;
+    n = a ? norm(a.name) : '';
+    if (n) for (k in THEMES) if (THEMES.hasOwnProperty(k) && (norm(THEMES[k].label) === n || (THEMES[k].names || []).indexOf(n) >= 0)) return THEMES[k];
     return { art: null, label: a ? a.name : 'Home', kind: 'your apps', icon: a && a.icon ? a.icon : '', word: a ? a.name.charAt(0) : '', brand: '#6E6458', mat: '#E4DED2', veil: '#151310', titles: null };
   }
   function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
@@ -143,18 +149,19 @@
       done = true;
       swapMs = Date.now() - t0;
       if (window.console && url) window.console.log('[gallery] swap ' + swapMs + 'ms ' + url);
-      swap(t, url, style, instant);
+      swap(a, t, url, style, instant);
       if (model) keepNear(model.index);
     };
     if (url) { ready(url, go); setTimeout(go, SWAP_WAIT_MS); } else go();
     return style;
   }
-  function swap(t, url, style, instant) {
+  function swap(a, t, url, style, instant) {
     var inc = arts[1 - ca], out = arts[ca];
-    artUrl.shown = url;
+    artUrl.shown = url; standShown = !url;
     inc.style.backgroundImage = url ? 'url(' + url + ')' : 'none';
-    inc.className = 'g-art g-l' + (url ? '' : ' g-blank');
-    inc.innerHTML = url ? '' : markHtml(t, 'g-blankmark');
+    inc.className = 'g-art g-l' + (url ? '' : ' g-stand');
+    inc.innerHTML = '';
+    if (!url) inc.appendChild(standIn(a, t));
     inc.style.zIndex = String(++z);
     root.setAttribute('data-style', style || '');
     if (instant || reduced) {
@@ -183,6 +190,70 @@
     if (instant) { fill(); plac.className = 'g-plac'; return; }
     plac.className = 'g-plac is-swap';
     placTimer = setTimeout(function () { fill(); plac.className = 'g-plac'; }, 120);
+  }
+
+  /* ---------- stand-ins: a calm colour-field painting for apps that have no paintings yet ---------- */
+  function hash(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; } return h; }
+  function seeded(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      var r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mix(c, k) { var g = [241, 235, 223]; return 'rgb(' + [0, 1, 2].map(function (i) { return Math.round(c[i] * (1 - k) + g[i] * k); }).join(',') + ')'; }
+  /* The icon's average colour, ignoring transparent, near-white and near-black pixels; null when it can't be read. */
+  function iconColour(img) {
+    try {
+      var c = document.createElement('canvas'), x, d, i, n = 0, sum = [0, 0, 0];
+      c.width = c.height = 16; x = c.getContext('2d'); x.drawImage(img, 0, 0, 16, 16);
+      d = x.getImageData(0, 0, 16, 16).data;
+      for (i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 128 || (d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235) || (d[i] < 20 && d[i + 1] < 20 && d[i + 2] < 20)) continue;
+        sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; n++;
+      }
+      return n ? [sum[0] / n, sum[1] / n, sum[2] / n] : null;
+    } catch (e) { return null; }
+  }
+  function drawStand(cv, a, t, colour, icon) {
+    var x = cv.getContext('2d'), rnd = seeded(hash(a.id)), W = 960, H = 540, i, n, cx, cy, r, g, k, w, h, ix = Math.round(W * 0.618), iy = Math.round(H * 0.382);
+    x.globalAlpha = 1; x.fillStyle = '#F1EBDF'; x.fillRect(0, 0, W, H);
+    n = 3 + Math.floor(rnd() * 3);
+    for (i = 0; i < n; i++) {
+      k = [0, 0.35, 0.6][i % 3]; cx = W * (0.15 + rnd() * 0.7); cy = H * (0.2 + rnd() * 0.6); r = H * (0.22 + rnd() * 0.33);
+      g = x.createRadialGradient(cx, cy, r * 0.55, cx, cy, r);
+      g.addColorStop(0, mix(colour, k)); g.addColorStop(1, 'rgba(241,235,223,0)');
+      x.globalAlpha = 0.35 + rnd() * 0.35; x.fillStyle = g;
+      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    }
+    /* One feathered wash across the field, like a wide brushstroke. */
+    w = 40 + rnd() * 50; g = x.createLinearGradient(0, -w, 0, w);
+    g.addColorStop(0, 'rgba(241,235,223,0)'); g.addColorStop(0.5, mix(colour, 0.25)); g.addColorStop(1, 'rgba(241,235,223,0)');
+    x.globalAlpha = 0.45; x.fillStyle = g;
+    x.save(); x.translate(W / 2, H * (0.55 + rnd() * 0.2)); x.rotate((rnd() - 0.5) * 0.5); x.fillRect(-W, -w, W * 2, w * 2); x.restore();
+    x.globalAlpha = 1;
+    if (icon) {
+      w = W * 0.12; h = w * (icon.naturalHeight || 1) / (icon.naturalWidth || 1);
+      x.drawImage(icon, ix - w / 2, iy - h / 2, w, h);
+    } else {
+      x.fillStyle = mix(colour, 0); x.font = '600 72px GalleryDisplay, Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText((t.label || a.name || '').charAt(0), ix, iy);
+    }
+  }
+  function standIn(a, t) {
+    var s = stands[a.id], cv, img;
+    if (s) return s;
+    cv = stands[a.id] = document.createElement('canvas');
+    cv.width = 960; cv.height = 540;
+    drawStand(cv, a, t, rgb(STAND_PALETTE[hash(a.id) % STAND_PALETTE.length]), null);
+    if (a.icon) {
+      img = new Image();
+      img.onload = function () { drawStand(cv, a, t, iconColour(img) || rgb(STAND_PALETTE[hash(a.id) % STAND_PALETTE.length]), img); };
+      img.src = a.icon;
+    }
+    return cv;
   }
 
   /* ---------- states ---------- */
@@ -371,6 +442,6 @@
     finishLaunch: finishLaunch,
     handleKey: handleKey,
     setCovered: setCovered,
-    state: function () { return { swapMs: swapMs, art: { requested: artUrl.requested, shown: artUrl.shown, requests: artUrl.requests }, covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
+    state: function () { return { standIn: standShown, swapMs: swapMs, art: { requested: artUrl.requested, shown: artUrl.shown, requests: artUrl.requests }, covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
   };
 }());
