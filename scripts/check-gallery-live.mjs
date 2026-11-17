@@ -190,6 +190,16 @@ try {
   await wait(pg,()=>!FrameCinema.state().active);
   await pg.close();
  }
+ // The painting always stays under the mat, however many times it has been changed (the rest window crops it under the mat).
+ {
+  const pg=await fresh();
+  await pg.keyboard.press('ArrowRight');
+  for(let i=0;i<8;i++){await pg.keyboard.press(i<4?'ArrowRight':'ArrowLeft');await wait(pg,n=>FrameCinema.state().art.requests>n,i+1);}
+  await pg.waitForTimeout(1200);
+  const z=await pg.evaluate(()=>({mat:+getComputedStyle(document.querySelector('.g-mat')).zIndex,arts:[...document.querySelectorAll('.g-art')].map(a=>+getComputedStyle(a).zIndex)}));
+  assert.ok(z.arts.every(a=>a<z.mat),'paintings stay below the mat: '+JSON.stringify(z));
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

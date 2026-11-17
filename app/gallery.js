@@ -37,7 +37,7 @@
   var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var root, arts = [], mats = [], light, nightEl, plac, pName, pCredit, idx, brass, topEl, utEls, clockEl, lp, lMark, lVerb, lName, lNote, lSub, demo;
-  var model = null, order = '', hungId = null, sel = -1, ca = 0, cm = 0, z = 2;
+  var model = null, order = '', hungId = null, sel = -1, ca = 0, cm = 0;
   var mode = 'rest', token = 0, timers = [], dwellTimer = 0, idleTimer = 0, slowTimer = 0, restyleTimer = 0, placTimer = 0;
   var lastStyle = {}, nextStyle = {}, launchedId = null, covered = false;
   var stands = {}, standShown = false;
@@ -165,7 +165,8 @@
     inc.className = 'g-art g-l' + (url ? '' : ' g-stand');
     inc.innerHTML = '';
     if (!url) inc.appendChild(standIn(a, t));
-    inc.style.zIndex = String(++z);
+    /* Incoming above outgoing, both below the mat (z 5): the rest window crops the painting under the mat. */
+    inc.style.zIndex = '2'; out.style.zIndex = '1';
     root.setAttribute('data-style', style || '');
     if (instant || reduced) {
       inc.className += ' is-on';
