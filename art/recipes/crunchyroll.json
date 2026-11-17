@@ -1,0 +1,16 @@
+{
+  "name": "Crunchyroll",
+  "cues": "Crunchyroll orange (#F47521) is the key colour, with light peach and cream; the feeling of anime evenings, adventure and wonder.",
+  "mark": "The Crunchyroll logo (an orange circle holding a white crescent-like swoosh with a small round eye inside it)",
+  "scenes": {
+    "watercolour": "an orange sun-disc blooms out of wet washes in the sky, its white crescent and round eye left as untouched paper, with peach backruns drifting down over a faint sketched city skyline.",
+    "gouache": "among overlapping orange, peach and cream arcs that loop and bend, one rounded orange shape holds the white crescent and eye.",
+    "impressionist": "a rooftop at dusk above a quiet city of washing lines and water towers; a low orange moon carries the white crescent and eye, and a girl with a scarf watches it from the ledge.",
+    "japanese": "an orange balloon bearing the white crescent and eye floats above the little house; the sky is full of tiny shooting stars, onigiri, paper cranes and sleeping cats."
+  },
+  "titles": ["Orange Moon, Wet Paper", "Arcs in Persimmon", "Rooftops at Dusk", "The Orange Balloon"],
+  "brand": "#F47521",
+  "mat": "#E8DFD3",
+  "veil": "#2A1408",
+  "kind": "anime"
+}
