@@ -9,7 +9,9 @@
   var GRID_ROW = 240, GRID_COL = 344, COLS = 5;
   /* The gallery's collection: 280 px framed tiles on a 314 px pitch, 250 px rows (gallery.js loads first). */
   if (window.FrameCinema) { GRID_ROW = 250; GRID_COL = 314; }
-  var ED_ROW = 80, ED_SEP = 56, ED_VIEW = 752;
+  var ED_ROW = 80, ED_SEP = 56, ED_VIEW = 752, ED_H = 72;
+  /* The hanging plan (gallery): tighter ruled rows so nine fit under the wall strip. */
+  if (window.FrameCinema) { ED_ROW = 60; ED_SEP = 48; ED_VIEW = 540; ED_H = 54; }
   var PH_TOP = 220, PH_PITCH = 128, PH_FULL = 5, PH_HEIGHT = 944, PH_COMPACT_TOP = 144, PH_COMPACT_PITCH = 88, PH_COMPACT_VISIBLE = 9;
   var WALL_VISIBLE = 6, WALL_ROW = 92, WALL_DELAY = 200;
   var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 27: 'back', 8: 'back', 10009: 'back', 461: 'back' };
@@ -156,7 +158,11 @@
     return '<span class="mark monogram' + (a.icon ? ' native-icon' : '') + '" style="width:' + w + 'px;height:' + h + 'px;font-size:' + Math.round(size * .65) + 'px"><span>' + esc(letters.toUpperCase()) + '</span>'
       + (a.icon ? '<img alt="" data-native-icon="true" src="' + esc(a.icon) + '">' : '') + '</span>';
   }
-  function smallMark(a) { return appMark(a, 56, 44, 36); }
+  function smallMark(a) {
+    /* Under the gallery, lists use the wall's own marks (icon or word), not boxed letters. */
+    if (galleryOn()) return '<span class="ed-ic">' + window.FrameCinema.markHtml(a) + '</span>';
+    return appMark(a, 56, 44, 36);
+  }
   var measureCanvas = document.createElement('canvas'), measureContext = measureCanvas.getContext('2d'), measureSpan = document.createElement('span');
   measureSpan.setAttribute('aria-hidden', 'true');
   measureSpan.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;white-space:pre;font-synthesis:none;';
@@ -850,7 +856,7 @@
   function editorRemove(t, id) {
     if (!homeRemove(id)) return;
     t.f.zone = 'other'; t.f.j = otherList().indexOf(id);
-    S.note = app(id).name + ' is in Recently removed. OK puts it back.';
+    S.note = app(id).name + (galleryOn() ? ' is in Just taken down. OK hangs it again.' : ' is in Recently removed. OK puts it back.');
   }
   function editorAdd(t, id) {
     rememberOther(t);
@@ -1620,7 +1626,8 @@
     },
     editor: function () {
       return kicker('Hanging plan') + '<h2 class="s-title">Apps on Home</h2><p class="s-sub" data-slot="sub"></p><div class="s-head" data-slot="head"></div>'
-        + '<p class="s-label z-home" data-slot="lh"></p><p class="s-label z-other">Not on Home</p>'
+        + (galleryOn() ? '<div class="ed-strip" data-slot="strip"></div>' : '')
+        + '<p class="s-label z-home" data-slot="lh"></p><p class="s-label z-other">' + (galleryOn() ? 'In the collection' : 'Not on Home') + '</p>'
         + '<div class="ed-home" data-slot="home"></div><div class="ed-order-break" data-slot="break">Then scroll</div><div class="ed-other-view" data-slot="ov"><div class="ed-other" data-slot="other"></div></div><div class="ed-origin" data-slot="origin"></div>'
         + '<div class="row-cue editor-before" data-slot="otherBefore" aria-hidden="true">' + icon('up') + '</div><div class="row-cue editor-after" data-slot="otherAfter" aria-hidden="true">' + icon('down') + '</div>';
     },
@@ -1679,7 +1686,13 @@
       setHTML(el.sub, editStatus(hint, t.lifted ? 'Moving ' + app(t.lifted.id).name + '. OK places it, Back puts it back.' : ''));
       setHTML(el.head, headButtons([['undo', 'Undo', S.undo.length ? '' : 'is-idle', 'undo'], ['done', 'Done', '', 'check']], f.zone === 'head' ? f.h : -1, 'editor'));
       el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
-      setHTML(el.lh, 'On Home <span class="s-count">' + S.c.home.length + ' of ' + CAP + '</span>');
+      if (galleryOn()) {
+        setHTML(el.lh, 'On the wall · ' + S.c.home.length + ' of ' + CAP);
+        /* The wall's own index, right-aligned as on the mat, with an empty slot while there is room. */
+        setHTML(el.strip, '<span class="ed-strip-l">The wall</span>' + H.map(function (id, i) {
+          return '<span class="ed-mk' + (f.zone === 'home' && i === f.i ? ' is-on' : '') + '" style="left:' + (1536 - 28 - (CAP - i) * 64) + 'px">' + window.FrameCinema.markHtml(app(id)) + '</span>';
+        }).join('') + (H.length < CAP ? '<span class="ed-slot" style="left:' + (1536 - 28 - (CAP - H.length) * 64 + 6) + 'px"></span>' : ''));
+      } else setHTML(el.lh, 'On Home <span class="s-count">' + S.c.home.length + ' of ' + CAP + '</span>');
       el['break'].className = 'ed-order-break' + (H.length > editorCut() ? ' is-on' : '');
       el['break'].style.top = (264 + editorCut() * ED_ROW) + 'px';
 
@@ -1691,22 +1704,22 @@
         row.querySelector('.er-num').textContent = String(i + 1);
         row.firstChild.className = 'er-name' + (here && (f.part === 'name' || lifted) ? ' is-focus' : '');
         row.lastChild.className = 'er-rm' + (here && f.part === 'remove' && !lifted ? ' is-focus' : '') + (H.length <= 1 ? ' is-limit' : '');
-        row.lastChild.firstChild.textContent = H.length <= 1 ? LAST : 'Remove from Home';
+        row.lastChild.firstChild.textContent = H.length <= 1 ? LAST : galleryOn() ? 'Take down' : 'Remove from Home';
         attrs(row.firstChild, 'name', i, 'editor.move.' + it.id);
         attrs(row.lastChild, 'remove', i, 'editor.remove.' + it.id);
       });
       el.origin.className = 'ed-origin' + (t.lifted && t.lifted.from !== f.i ? ' is-on' : '');
       if (t.lifted) el.origin.style.transform = 'translate3d(0,' + (264 + editorHomeY(t.lifted.from) + 16) + 'px,0)';
 
-      if (O.recent.length) { entries.push({ key: 'sep-recent', sep: 'Recently removed', y: y }); y += ED_SEP; }
+      if (O.recent.length) { entries.push({ key: 'sep-recent', sep: galleryOn() ? 'Just taken down' : 'Recently removed', y: y }); y += ED_SEP; }
       O.recent.forEach(function (id) { entries.push({ key: id, id: id, y: y }); ys.push(y); y += ED_ROW; });
-      if (O.recent.length && O.rest.length) { entries.push({ key: 'sep-rest', sep: 'Other installed apps', y: y }); y += ED_SEP; }
+      if (O.recent.length && O.rest.length) { entries.push({ key: 'sep-rest', sep: galleryOn() ? 'Everything else' : 'Other installed apps', y: y }); y += ED_SEP; }
       O.rest.forEach(function (id) { entries.push({ key: id, id: id, y: y }); ys.push(y); y += ED_ROW; });
       if (f.zone === 'other' && ys.length) {
         yf = ys[f.j] - (O.recent.length && (f.j === 0 || f.j === O.recent.length) ? ED_SEP : 0);
         if (yf < t.top) t.top = yf;
-        if (ys[f.j] + 72 > t.top + ED_VIEW) {
-          minTop = ys[f.j] + 72 - ED_VIEW;
+        if (ys[f.j] + ED_H > t.top + ED_VIEW) {
+          minTop = ys[f.j] + ED_H - ED_VIEW;
           entries.some(function (it) { if (it.y < minTop) return false; t.top = it.y; return true; });
         }
       }
@@ -1715,13 +1728,13 @@
       keyed(el.other, entries, function (row, it) {
         var j, focus, a;
         row.style.transform = 'translate3d(0,' + it.y + 'px,0)';
-        rowEnd = it.y + (it.sep ? ED_SEP : 72);
+        rowEnd = it.y + (it.sep ? ED_SEP : ED_H);
         row.style.visibility = it.y >= t.top && rowEnd <= t.top + ED_VIEW ? 'visible' : 'hidden';
         before = before || it.y < t.top; afterRows = afterRows || rowEnd > t.top + ED_VIEW;
         if (it.sep) { setContent(row, 'sep|' + it.sep, function () { return esc(it.sep); }); row.className = 'eo-sep'; return; }
         j = list.indexOf(it.id); focus = f.zone === 'other' && j === f.j; a = app(it.id);
         setContent(row, it.id, function () { return '<span class="panel-content">' + smallMark(a) + '<span class="eo-text">' + esc(a.name) + '</span><span class="eo-verb"></span></span>'; });
-        setHTML(row.querySelector('.eo-verb'), focus ? '<span class="verb' + (full ? ' is-off' : '') + '">' + (full ? 'Home is full' : 'Add to Home') + '</span>' : '');
+        setHTML(row.querySelector('.eo-verb'), focus ? '<span class="verb' + (full ? ' is-off' : '') + '">' + (galleryOn() ? (full ? 'Take one down first' : 'OK to hang') : full ? 'Home is full' : 'Add to Home') + '</span>' : '');
         row.className = 'eo' + (focus ? ' is-focus' : '');
         row.setAttribute('role', 'button');
         attrs(row, 'other', j, 'editor.add.' + it.id);

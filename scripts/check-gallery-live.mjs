@@ -77,7 +77,7 @@ try {
   assert.equal(await pg.evaluate(()=>ShoreQA.state().view),'editor');
   assert.equal(await pg.locator('.ed-order-break').evaluate(e=>e.classList.contains('is-on')),false,'no scroll break on the gallery');
   const ys=await pg.$$eval('.ed-home .er',rows=>rows.map(r=>new DOMMatrixReadOnly(getComputedStyle(r).transform).m42));
-  assert.ok(ys.length>=6); assert.equal(ys[5]-ys[4],80,'row 6 sits directly under row 5');
+  assert.ok(ys.length>=6); assert.equal(ys[5]-ys[4],60,'row 6 sits directly under row 5 (gallery row pitch)');
   await pg.close();
  }
  // Paintings swap only once decoded; rapid browsing lands on the last selection's painting.
@@ -412,6 +412,41 @@ try {
   await pg.evaluate(()=>ShoreQA.activate('samsung.inputs'));
   await wait(pg,()=>[...document.querySelectorAll('.setting-description')].some(e=>/Disconnected/.test(e.textContent)));
   assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('.setting-description')].some(e=>e.textContent==='Disconnected · may be asleep')));
+  await pg.close();
+ }
+ // Phase 2 — Apps on Home as the hanging plan: the wall strip, "On the wall", "In the collection", Take down behind ▶.
+ {
+  const pg=await p.browser.newPage();
+  await pg.addInitScript(mocks);
+  await pg.addInitScript(()=>{tizen.application.getAppsInfo=ok=>setTimeout(()=>ok([['org.tizen.netflix-app','Netflix'],['org.tizen.primevideo','Prime Video'],['com.samsung.tv.aria-video','Apple TV'],['9Ur5IzDKqV.TizenYouTube','YouTube'],['rJeHak5zRg.Spotify','Spotify'],['EUKHUxrGQA.SonyLIV','SonyLIV'],['fiZNCxMH9Y.Hotstar','JioHotstar'],['AbCdEfGhIj.Crunchyroll','Crunchyroll'],['QwErTyUiOp.Plex','Plex']].map(([id,name])=>({id,name,show:true,iconPath:''}))),10);});
+  await pg.goto(p.baseURL+'/home/?gallery=tv');
+  await wait(pg,()=>window.FrameCinema && ShoreQA.ready());
+  await pg.evaluate(()=>ShoreQA.scene('editor'));
+  await wait(pg,()=>ShoreQA.state().catalog.loaded);
+  const txt=s=>pg.evaluate(s=>{const e=document.querySelector(s);return e?e.textContent:null;},s);
+  assert.equal(await pg.$$eval('.ed-strip .ed-mk',e=>e.length),9,'the strip shows the nine marks');
+  assert.equal(await pg.$$eval('.ed-strip .ed-slot',e=>e.length),0,'no empty slot at 9 of 9');
+  assert.equal(await txt('.s-label.z-home'),'On the wall · 9 of 9');
+  assert.equal(await txt('.s-label.z-other'),'In the collection');
+  const fit=await pg.evaluate(()=>{const st=document.querySelector('.stage').getBoundingClientRect(),k=st.width/1920;return Math.max(...[...document.querySelectorAll('.ed-home .er')].map(r=>(r.getBoundingClientRect().bottom-st.top)/k));});
+  assert.ok(fit<=1036,'nine rows fit above the hint: '+fit);
+  // Full wall: the collection says so, and OK changes nothing.
+  for(let i=0;i<2;i++) await pg.keyboard.press('ArrowRight');
+  assert.equal(await txt('.eo.is-focus .verb'),'Take one down first');
+  await pg.keyboard.press('Enter');
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().home.length),9);
+  // Take down sits behind ▶ and needs OK; it reads "Take down".
+  await pg.keyboard.press('ArrowLeft');await pg.keyboard.press('ArrowLeft');
+  assert.equal(await txt('.er.is-active .er-rm'),'Take down');
+  await pg.keyboard.press('ArrowRight');
+  assert.ok(await pg.evaluate(()=>document.querySelector('.er.is-active .er-rm').classList.contains('is-focus')),'▶ focuses Take down');
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().home.length),9,'▶ alone takes nothing down');
+  await pg.keyboard.press('Enter');
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().home.length),8);
+  assert.match(await txt('.s-sub'),/ is in Just taken down\. OK hangs it again\./);
+  assert.equal(await pg.$$eval('.ed-strip .ed-slot',e=>e.length),1,'an empty slot appears at 8 of 9');
+  assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('.eo-sep')].some(e=>e.textContent==='Just taken down')));
+  assert.equal(await txt('.s-label.z-home'),'On the wall · 8 of 9');
   await pg.close();
  }
  // The packaged file entry point activates the gallery without a URL flag.

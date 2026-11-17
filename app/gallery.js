@@ -507,6 +507,8 @@
       return { thumb: t.art ? ART + 'thumbs/' + t.art + '-' + STYLES[hash(a.id) % STYLES.length] + '.jpg' : null, kind: t.kind || 'your apps', label: t.label || a.name };
     },
     standInThumb: standInThumb,
+    /* The app's mark as drawn in the wall's index (icon mask or word), for the hanging plan's strip. */
+    markHtml: function (a) { return markHtml(theme(a), 'g-ink'); },
     resolveMat: function (mat) { return mat === 'auto' ? (nightLevel() >= 0.18 ? 'charcoal' : 'warm') : mat === 'charcoal' ? 'charcoal' : 'warm'; },
     state: function () { return { standIn: standShown, swapMs: swapMs, art: { requested: artUrl.requested, shown: artUrl.shown, requests: artUrl.requests }, covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
   };
