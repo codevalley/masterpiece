@@ -283,6 +283,18 @@
     return cv;
   }
 
+  /* A 256x134 stand-in for lists: the same seeded painting, drawn large once and cropped down (separate from the wall's canvas). */
+  var thumbs = {};
+  function standInThumb(a) {
+    var c = thumbs[a.id], big;
+    if (c) return c;
+    big = document.createElement('canvas'); big.width = 960; big.height = 540;
+    drawStand(big, a, theme(a), rgb(STAND_PALETTE[hash(a.id) % STAND_PALETTE.length]), null);
+    c = thumbs[a.id] = document.createElement('canvas'); c.width = 256; c.height = 134;
+    c.getContext('2d').drawImage(big, 0, 16, 960, 502, 0, 0, 256, 134);
+    return c;
+  }
+
   /* ---------- states ---------- */
   function setMode(m) {
     mode = m;
@@ -489,6 +501,12 @@
     handleKey: handleKey,
     setCovered: setCovered,
     /* The paper the other screens print on follows the wall's mat (Auto resolves by the hour). */
+    /* Art for other screens (All apps): a small thumbnail, fixed per app so the grid never reshuffles. */
+    artFor: function (a) {
+      var t = theme(a);
+      return { thumb: t.art ? ART + 'thumbs/' + t.art + '-' + STYLES[hash(a.id) % STYLES.length] + '.jpg' : null, kind: t.kind || 'your apps', label: t.label || a.name };
+    },
+    standInThumb: standInThumb,
     resolveMat: function (mat) { return mat === 'auto' ? (nightLevel() >= 0.18 ? 'charcoal' : 'warm') : mat === 'charcoal' ? 'charcoal' : 'warm'; },
     state: function () { return { standIn: standShown, swapMs: swapMs, art: { requested: artUrl.requested, shown: artUrl.shown, requests: artUrl.requests }, covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
   };

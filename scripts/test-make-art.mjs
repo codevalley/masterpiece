@@ -42,3 +42,11 @@ test('a network failure names the style, exits non-zero and never prints the key
   assert.match(r.stderr, /gouache: failed/);
   assert.doesNotMatch(r.stdout + r.stderr, /sk-test|1234|Bearer/);
 });
+
+test('thumbnail dry run plans one 256x134 thumbnail per painting', () => {
+  const r = spawnSync(process.execPath, ['scripts/make-thumbs.mjs', 'netflix', '--dry-run'], {encoding: 'utf8'});
+  assert.equal(r.status, 0, r.stderr);
+  const lines = r.stdout.split('\n').filter(l => l.startsWith('THUMB '));
+  assert.deepEqual(lines.map(l => l.split(' ')[1]).sort(), ['gouache', 'impressionist', 'japanese', 'watercolour']);
+  assert.ok(lines.every(l => /app\/assets\/gallery\/thumbs\/netflix-[a-z]+\.jpg$/.test(l)));
+});

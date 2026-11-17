@@ -318,6 +318,17 @@ try {
   assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.g-night')).visibility),'hidden','night layer hidden under All apps');
   await pg.close();
  }
+ // Phase 2 — art lookups for other screens: a small fixed thumbnail per app, or a small stand-in canvas.
+ {
+  const pg=await fresh();
+  const r=await pg.evaluate(async()=>{const a=FrameCinema.artFor({id:'netflix',name:'Netflix'}),b=FrameCinema.artFor({id:'netflix',name:'Netflix'}),none=FrameCinema.artFor({id:'Z.None',name:'Zzz'});
+   const c=FrameCinema.standInThumb({id:'Z.None',name:'Zzz',icon:''});
+   return {thumb:a.thumb,same:a.thumb===b.thumb,kind:a.kind,status:a.thumb?(await fetch(a.thumb)).status:0,none:none.thumb,noneKind:none.kind,canvas:c.tagName,w:c.width,h:c.height,cached:c===FrameCinema.standInThumb({id:'Z.None',name:'Zzz',icon:''})};});
+  assert.match(r.thumb,/thumbs\/netflix-(watercolour|gouache|impressionist|japanese)\.jpg$/); assert.equal(r.status,200); assert.ok(r.same,'deterministic');
+  assert.equal(r.none,null); assert.equal(r.noneKind,'your apps');
+  assert.deepEqual([r.canvas,r.w,r.h,r.cached],['CANVAS',256,134,true]);
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

@@ -72,6 +72,8 @@ await Promise.all(styles.map(async style => {
   console.log(style + ': app/assets/gallery/' + key + '-' + style + '.jpg');
 }));
 
+// Thumbnails for All apps, for whatever paintings now exist for this key.
+spawnSync(process.execPath, [root + 'scripts/make-thumbs.mjs', key], {stdio: 'inherit'});
 const norm = recipe.name.toLowerCase().replace(/[^a-z0-9]/g, '');
 console.log('\nTHEMES entry for app/gallery.js (add an icon path if there is one):');
 console.log("    '" + norm + "': { art: '" + key + "', names: ['" + norm + "'], label: " + JSON.stringify(recipe.name) + ', kind: ' + JSON.stringify(recipe.kind) +

@@ -18,7 +18,8 @@
     "lint": "eslint app",
     "check:device": "node --test scripts/test-device.mjs",
     "check:performance": "node scripts/check-performance.mjs",
-    "art": "node scripts/make-art.mjs"
+    "art": "node scripts/make-art.mjs",
+    "thumbs": "node scripts/make-thumbs.mjs"
   },
   "devDependencies": {
     "eslint": "10.13.0",
