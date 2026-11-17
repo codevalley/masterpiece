@@ -34,5 +34,50 @@
     "bytes": 4394,
     "sha256": "fdfad38143ec470553cae82a1e45320bdd1b9ec70415d37bd0171051d8a4ded8",
     "unchanged_upstream_bytes": true
+  },
+  {
+    "family": "fraunces",
+    "file": "fraunces/Fraunces-Variable.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/Fraunces%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf",
+    "accessed": "2026-11-16",
+    "bytes": 360440,
+    "sha256": "177ff6c0f14e5550a3c624247cd1189611d4eb65d000b14944c63d967958abbb",
+    "unchanged_upstream_bytes": true
+  },
+  {
+    "family": "fraunces",
+    "file": "fraunces/Fraunces-Italic-Variable.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/Fraunces-Italic%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf",
+    "accessed": "2026-11-16",
+    "bytes": 414904,
+    "sha256": "b24448c43702fac4ee856781d461a0dfba8d8e594b6e8e190234b75fed2c0e01",
+    "unchanged_upstream_bytes": true
+  },
+  {
+    "family": "fraunces",
+    "file": "fraunces/OFL.txt",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/OFL.txt",
+    "accessed": "2026-11-16",
+    "bytes": 4391,
+    "sha256": "bdf4c22802eaf804f998195871c6b8938aac2ac14b2d78a8bd66a6f1eced833b",
+    "unchanged_upstream_bytes": true
+  },
+  {
+    "family": "hanken",
+    "file": "hanken/HankenGrotesk-Variable.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+    "accessed": "2026-11-16",
+    "bytes": 132892,
+    "sha256": "813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f",
+    "unchanged_upstream_bytes": true
+  },
+  {
+    "family": "hanken",
+    "file": "hanken/OFL.txt",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/OFL.txt",
+    "accessed": "2026-11-16",
+    "bytes": 4402,
+    "sha256": "e02ccb89a86839b22feff7872ff5cc355cc0f58318d29eee20e2cf83a612f16d",
+    "unchanged_upstream_bytes": true
   }
 ]

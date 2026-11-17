@@ -474,8 +474,9 @@
     if (window.FrameCinema) window.FrameCinema.startLaunch(a);
     perform(a.name, function (done) {
       function finished(err) {
-        if (window.FrameCinema) window.FrameCinema.finishLaunch();
-        done(err);
+        /* The gallery keeps its opening screen until the app takes over and reports failures there itself. */
+        var shown = window.FrameCinema ? window.FrameCinema.finishLaunch(err) : false;
+        done(shown ? null : err);
       }
       if (id === 'xbox') FrameDevice.setSource(2, finished);
       else FrameDevice.launchApp(a.appId, finished);
@@ -1897,7 +1898,7 @@
   });
   document.addEventListener('keyup', function (ev) { delete heldKeys[ev.keyCode]; });
   window.addEventListener('blur', function () { heldKeys = {}; });
-  window.addEventListener('focus', function () { FrameDevice.cancelSource(); release(); refreshInputsOnReturn(); focusStage(); after(); updateClock(); });
+  window.addEventListener('focus', function () { if (!(window.FrameCinema && window.FrameCinema.state().active)) FrameDevice.cancelSource(); release(); refreshInputsOnReturn(); focusStage(); after(); updateClock(); });
   document.addEventListener('visibilitychange', function () {
     heldKeys = {};
     if (document.hidden) { FrameDevice.cancelSource(); pauseRotation(); clearTimeout(clockTimer); }

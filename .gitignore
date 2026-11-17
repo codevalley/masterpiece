@@ -43,3 +43,6 @@ PP*.woff2
 /explorations/
 /docs/research/
 /docs/articles/
+
+# Browser automation scratch output
+/.playwright-mcp/

@@ -1,0 +1,308 @@
+/* Gallery Home ("The Quiet Wall"): Home is a matted painting; controls are printed on the mat.
+   Exposes the FrameCinema hooks main.js already calls. ES5 only; transform/opacity animation only. */
+(function () {
+  'use strict';
+  var preview = /(?:\?|&)(?:gallery|cinema)=1(?:&|$)/.test(window.location.search);
+  var live = window.location.protocol === 'file:' || /(?:\?|&)(?:gallery|cinema)=tv(?:&|$)/.test(window.location.search);
+  if (!preview && !live) return;
+
+  var ART = 'assets/gallery/', ICON = 'assets/icons/', OWN = 'assets/cinema/';
+  var STYLES = ['watercolour', 'gouache', 'impressionist', 'japanese'];
+  var MEDIUM = { watercolour: 'watercolour and ink on paper', gouache: 'gouache on board', impressionist: 'oil on canvas', japanese: 'ink and colour on paper' };
+  /* mat: daytime mat colour; veil: deep brand tone for the opening screen; titles follow STYLES order. */
+  var THEMES = {
+    xbox: { art: 'xbox', label: 'Xbox', kind: 'games · on loan from HDMI 2', icon: ICON + 'xbox.svg', brand: '#107C10', mat: '#E8E5DD', veil: '#0B1409', verb: 'Switching to', note: 'HDMI 2',
+      titles: ['Green Bloom, Four Petals', 'Composition with Green Sphere', 'Fairground at Dusk', 'Game Night Sky'] },
+    'com.samsung.tv.airplay-app-2': { art: 'airplay', label: 'AirPlay', kind: 'screen mirroring', icon: OWN + 'airplay-icon.svg', brand: '#2a6fb8', mat: '#DEE3DD', veil: '#0A1218', verb: 'Getting ready for', note: 'On your Mac, choose Control Centre, then Screen Mirroring.',
+      titles: ['Ripples, Still Water', 'Signal in Blue', 'Harbour, Morning Sail', 'Kite over the Garden'] },
+    netflix: { art: 'netflix', label: 'Netflix', kind: 'films & series', icon: ICON + 'netflix.svg', brand: '#B1060F', mat: '#DCCFB6', veil: '#1A0707',
+      titles: ['Red Curtain, Wet on Wet', 'Ribbons of Evening', 'The Picture House in Snow', 'Tickets in the Wind'] },
+    primevideo: { art: 'prime', label: 'Prime Video', kind: 'films & series', icon: ICON + 'primevideo.svg', brand: '#1477c9', mat: '#DCE1E3', veil: '#071420',
+      titles: ['River Curve', 'Blue Loop', 'Bridge at Blue Hour', 'A Smile over the Garden'] },
+    appletv: { art: 'appletv', label: 'Apple TV', kind: 'films & series', icon: ICON + 'appletv.svg', brand: '#1d1d1f', mat: '#E2DFD8', veil: '#111113',
+      titles: ['Still Life with One Apple', 'Vessels and Apple', 'Apples on White Cloth', 'The Apple Balloon'] },
+    'rJeHak5zRg.Spotify': { art: 'spotify', label: 'Spotify', kind: 'music & podcasts', icon: ICON + 'spotify.svg', brand: '#2f8f55', mat: '#D5D9C8', veil: '#07150D',
+      titles: ['Green Leaves, Three Arcs', 'Green Rhythm', 'Concert in the Park', 'Records in the Sky'] },
+    youtube: { art: 'youtube', label: 'YouTube', kind: 'videos & creators', icon: ICON + 'youtube.svg', brand: '#D8262A', mat: '#E9DFCC', veil: '#1A0606',
+      titles: ['Curiosities', 'Red Cut-out', 'Red Kite, Summer Beach', 'Everything Floating'] },
+    'EUKHUxrGQA.SonyLIV': { art: 'sonyliv', label: 'SonyLIV', kind: 'series · films · sport', word: 'LIV', brand: '#a8741c', mat: '#E0D3BC', veil: '#150F06',
+      titles: ['The Dancer', 'Circles and Arcs', 'Marine Drive, Golden Hour', 'Lanterns and Marigolds'] },
+    'fiZNCxMH9Y.Hotstar': { art: 'hotstar', label: 'JioHotstar', kind: 'films · series · live sport', word: 'Jio', brand: '#4b3bc4', mat: '#DDD8E2', veil: '#0F0B24',
+      titles: ['One Bright Star', 'Floodlight Bands', 'Night Match', 'Starfall over the Garden'] }
+  };
+  var CELL = 64, IDLE_MS = 12000, DWELL_MS = 260, SLOW_MS = 8000, RESTYLE_MS = 15 * 60000;
+  var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var root, arts = [], mats = [], light, nightEl, plac, pName, pCredit, idx, brass, topEl, utEls, clockEl, lp, lMark, lVerb, lName, lNote, lSub, demo;
+  var model = null, order = '', hungId = null, sel = -1, ca = 0, cm = 0, z = 2;
+  var mode = 'rest', token = 0, timers = [], dwellTimer = 0, idleTimer = 0, slowTimer = 0, restyleTimer = 0, placTimer = 0;
+  var lastStyle = {}, nextStyle = {}, launchedId = null;
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function theme(a) {
+    var t = a && THEMES[a.id];
+    if (t) return t;
+    return { art: null, label: a ? a.name : 'Home', kind: 'your apps', icon: a && a.icon ? a.icon : '', word: a ? a.name.charAt(0) : '', brand: '#6E6458', mat: '#E4DED2', veil: '#151310', titles: null };
+  }
+  function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
+  function clearLater() { while (timers.length) clearTimeout(timers.pop()); }
+  function pickStyle(art) {
+    var prev = lastStyle[art], s;
+    do { s = STYLES[Math.floor(Math.random() * STYLES.length)]; } while (s === prev && STYLES.length > 1);
+    return s;
+  }
+  /* Each hang shows a fresh style; the next one is chosen and decoded ahead of time. */
+  function styleFor(art) {
+    var s = nextStyle[art] || pickStyle(art);
+    lastStyle[art] = s; nextStyle[art] = pickStyle(art);
+    var img = new Image(); img.src = ART + art + '-' + nextStyle[art] + '.jpg';
+    return s;
+  }
+  function preload(a) {
+    var t = theme(a);
+    if (!t.art) return;
+    if (!nextStyle[t.art]) nextStyle[t.art] = pickStyle(t.art);
+    var img = new Image(); img.src = ART + t.art + '-' + nextStyle[t.art] + '.jpg';
+  }
+  function markHtml(t, cls) {
+    if (t.icon) return '<span class="' + cls + ' g-mask" style="-webkit-mask-image:url(' + esc(t.icon) + ');mask-image:url(' + esc(t.icon) + ')"></span>';
+    return '<span class="' + cls + ' g-word">' + esc(t.word || '') + '</span>';
+  }
+
+  function init(parent) {
+    root = document.createElement('section');
+    root.className = 'gallery'; root.setAttribute('aria-label', 'Home');
+    root.innerHTML =
+      '<div class="g-art g-l"></div><div class="g-art g-l"></div>' +
+      '<div class="g-mat g-l"><div class="g-matc g-l"></div><div class="g-matc g-l"></div><div class="g-box"></div><div class="g-bevel"></div></div>' +
+      '<div class="g-light g-l"></div><div class="g-night g-l"></div><div class="g-lveil g-l"></div>' +
+      '<div class="g-ui g-l">' +
+        '<div class="g-top"><span class="g-ut" data-z="util" data-i="0" data-action="util.art">Art Mode</span><span class="g-ut" data-z="util" data-i="1" data-action="util.apps">All apps</span><span class="g-ut" data-z="util" data-i="2" data-action="util.settings">Settings</span><time class="g-clock"></time></div>' +
+        '<div class="g-plac"><div class="g-pn"></div><div class="g-pc"></div></div>' +
+        '<nav class="g-idx" aria-label="Your apps"><div class="g-brass"></div></nav>' +
+        '<div class="g-lp" aria-live="polite"><div class="g-lmark"></div><div class="g-lv"></div><div><span class="g-ln"><span class="g-lname"></span><span class="g-hl"></span></span></div><div class="g-lnote"></div><div class="g-lsub">Back &nbsp;·&nbsp; return to the wall</div></div>' +
+      '</div>' +
+      (preview ? '<div class="g-demo g-l"><div></div></div>' : '');
+    parent.appendChild(root);
+    var q = function (s) { return root.querySelector(s); };
+    var all = root.querySelectorAll('.g-art'), m = root.querySelectorAll('.g-matc');
+    arts = [all[0], all[1]]; mats = [m[0], m[1]]; mats[1].style.opacity = '0';
+    light = q('.g-light'); nightEl = q('.g-night');
+    plac = q('.g-plac'); pName = q('.g-pn'); pCredit = q('.g-pc');
+    idx = q('.g-idx'); brass = q('.g-brass'); topEl = q('.g-top'); utEls = root.querySelectorAll('.g-ut'); clockEl = q('.g-clock');
+    lp = q('.g-lp'); lMark = q('.g-lmark'); lVerb = q('.g-lv'); lName = q('.g-lname'); lNote = q('.g-lnote'); lSub = q('.g-lsub');
+    demo = q('.g-demo');
+    document.addEventListener('visibilitychange', onVisibility);
+  }
+
+  /* ---------- hanging paintings ---------- */
+  function credit(t, style) {
+    if (!t.art) return esc(t.kind);
+    return '<i>' + esc(t.titles[STYLES.indexOf(style)]) + '</i> · ' + esc(MEDIUM[style]) + ' · ' + esc(t.kind);
+  }
+  function hang(a, instant) {
+    var t = theme(a), inc = arts[1 - ca], out = arts[ca], style = t.art ? styleFor(t.art) : null;
+    hungId = a ? a.id : null;
+    inc.style.backgroundImage = t.art ? 'url(' + ART + t.art + '-' + style + '.jpg)' : 'none';
+    inc.className = 'g-art g-l' + (t.art ? '' : ' g-blank');
+    inc.innerHTML = t.art ? '' : markHtml(t, 'g-blankmark');
+    inc.style.zIndex = String(++z);
+    root.setAttribute('data-style', style || '');
+    if (instant || reduced) {
+      inc.className += ' is-on';
+      out.className = out.className.replace(' is-on', '') + ' is-off';
+    } else {
+      inc.className += ' is-pre'; void inc.offsetWidth;
+      inc.className = inc.className.replace(' is-pre', ' is-on');
+      light.className = 'g-light g-l is-dip';
+      setTimeout(function () { light.className = 'g-light g-l'; }, 600);
+      setTimeout(function () { if (out !== arts[ca]) out.className = out.className.replace(' is-on', '') + ' is-off'; }, 950);
+    }
+    ca = 1 - ca;
+    var mi = mats[1 - cm], mo = mats[cm];
+    mi.style.borderColor = t.mat; mi.style.zIndex = '2'; mo.style.zIndex = '1';
+    if (instant) { mi.style.transition = 'none'; mo.style.transition = 'none'; }
+    mi.style.opacity = '1'; mo.style.opacity = '0';
+    if (instant) { void mi.offsetWidth; mi.style.transition = ''; mo.style.transition = ''; }
+    cm = 1 - cm;
+    root.style.setProperty('--g-veil', t.veil);
+    return style;
+  }
+  function placard(a, style, instant) {
+    var t = theme(a);
+    function fill() { pName.textContent = t.label; pCredit.innerHTML = credit(t, style || lastStyle[t.art]); }
+    clearTimeout(placTimer);
+    if (instant) { fill(); plac.className = 'g-plac'; return; }
+    plac.className = 'g-plac is-swap';
+    placTimer = setTimeout(function () { fill(); plac.className = 'g-plac'; }, 120);
+  }
+
+  /* ---------- states ---------- */
+  function setMode(m) {
+    mode = m;
+    root.className = 'gallery is-' + m;
+  }
+  function bumpIdle() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { if (mode === 'awake') rest(); }, IDLE_MS);
+  }
+  function wake() { setMode('awake'); bumpIdle(); }
+  function rest() { clearTimeout(idleTimer); setMode('rest'); restyleLater(); }
+  /* While the wall rests, the same app is re-hung in another style now and then (Art Mode-like rotation). */
+  function restyleLater() {
+    clearTimeout(restyleTimer);
+    restyleTimer = setTimeout(function () {
+      if (mode !== 'rest' || document.hidden || !model) return;
+      var a = model.apps[model.index];
+      if (a && theme(a).art) { var s = hang(a); placard(a, s, true); }
+      restyleLater();
+    }, RESTYLE_MS);
+  }
+  function nightLevel() {
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    if (m >= 22 * 60 + 30) return 0.18;
+    if (m >= 19 * 60 + 30) return 0.1;
+    if (m < 6 * 60) return 0.28;
+    return 0;
+  }
+
+  /* ---------- launch: step through the frame ---------- */
+  function startLaunch(a) {
+    if (!root || mode === 'launch' || mode === 'away') return true;
+    var t = theme(a), my = ++token;
+    clearTimeout(dwellTimer); clearTimeout(idleTimer); clearTimeout(slowTimer); clearLater();
+    if (a.id !== hungId) { var s = hang(a); placard(a, s, true); }
+    launchedId = a.id;
+    lMark.innerHTML = markHtml(t, 'g-lm');
+    lVerb.textContent = t.verb || 'Opening'; lName.textContent = t.label;
+    lNote.textContent = t.note || ''; lNote.style.display = t.note ? 'block' : 'none';
+    lSub.innerHTML = 'Back &nbsp;·&nbsp; return to the wall';
+    setMode('launch');
+    later(function () { if (my === token) lp.className = 'g-lp is-on'; }, reduced ? 200 : 800);
+    later(function () {
+      if (my !== token || reduced) return;
+      var art = arts[ca];
+      art.style.transition = 'transform 8000ms linear,opacity 900ms';
+      art.style.transform = 'translate3d(0,0,0) scale(1.05)';
+    }, 1200);
+    return true;
+  }
+  function slowNote() {
+    var t = theme(model && model.apps[model.index]);
+    lNote.textContent = t.label + ' is taking a while.'; lNote.style.display = 'block';
+  }
+  /* Called by main.js with the launch callback's error. Returns true when the gallery reported it. */
+  function finishLaunch(err) {
+    if (mode !== 'launch') return !!err;
+    if (!err) { clearTimeout(slowTimer); slowTimer = setTimeout(slowNote, SLOW_MS); return true; }
+    if (err.cancelled || document.hidden) { closeFrame(false); return true; }
+    lVerb.textContent = 'Couldn’t open';
+    lNote.textContent = err.message || 'The TV could not open this app.'; lNote.style.display = 'block';
+    later(function () { if (mode === 'launch') closeFrame(true); }, 4000);
+    return true;
+  }
+  /* The frame closes around the painting again. */
+  function closeFrame(endAwake) {
+    var my = ++token;
+    clearLater(); clearTimeout(slowTimer);
+    lp.className = 'g-lp';
+    var art = arts[ca]; art.style.transition = ''; art.style.transform = '';
+    if (demo) demo.className = 'g-demo g-l';
+    setMode('closing');
+    later(function () { if (my !== token) return; if (endAwake) wake(); else rest(); }, reduced ? 50 : 1000);
+  }
+  function onVisibility() {
+    if (!root) return;
+    if (document.hidden) {
+      if (mode === 'launch') { clearLater(); clearTimeout(slowTimer); lp.className = 'g-lp is-on is-done'; setMode('away'); }
+      clearTimeout(restyleTimer);
+    } else if (mode === 'away' || mode === 'launch') {
+      closeFrame(false);
+    } else if (mode === 'rest') restyleLater();
+  }
+  /* Browser preview: no app actually opens; show where it would be, then let Back bring Home back. */
+  function previewLaunch(a) {
+    if (!preview) return false;
+    startLaunch(a);
+    later(function () { lp.className = 'g-lp is-on is-done'; }, 3000);
+    later(function () { setMode('away'); demo.firstChild.textContent = theme(a).label + ' would be on screen now · press Back to come Home'; demo.className = 'g-demo g-l is-on'; }, 3300);
+    return true;
+  }
+
+  /* ---------- keys ---------- */
+  function handleKey(k) {
+    if (!root) return false;
+    if (mode === 'launch' || mode === 'away') {
+      if (k === 'back') {
+        if (window.FrameDevice) window.FrameDevice.cancelSource();
+        if (mode === 'away') closeFrame(false);
+        else closeFrame(true);
+      }
+      return true;
+    }
+    if (mode === 'closing') return true;
+    if (mode === 'rest') {
+      if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { wake(); return true; }  /* the waking key does nothing else */
+      if (k === 'back') return true;                                                      /* the wall stays a wall */
+      return false;                                                                       /* OK opens the hung app */
+    }
+    bumpIdle();
+    if (k === 'back' && model && model.zone !== 'util') { rest(); return true; }
+    return false;
+  }
+
+  /* ---------- render from main.js state ---------- */
+  function buildIndex(apps) {
+    var cells = idx.querySelectorAll('.g-cell'), i;
+    for (i = 0; i < cells.length; i++) idx.removeChild(cells[i]);
+    var left = 1728 - apps.length * CELL;
+    idx.style.left = left + 'px'; idx.style.width = (apps.length * CELL) + 'px';
+    apps.forEach(function (a, n) {
+      var t = theme(a), c = document.createElement('div');
+      c.className = 'g-cell'; c.style.left = (n * CELL) + 'px'; c.style.color = t.brand;
+      c.setAttribute('data-z', 'app'); c.setAttribute('data-i', String(n)); c.setAttribute('data-action', 'app.' + a.id); c.setAttribute('aria-label', t.label);
+      c.innerHTML = markHtml(t, 'g-ink') + markHtml(t, 'g-br');
+      idx.appendChild(c);
+      preload(a);
+    });
+  }
+  function render(parent, m) {
+    var first = !root;
+    if (first) init(parent);
+    parent.classList.add('cinematic');
+    model = m;
+    var o = m.apps.map(function (a) { return a.id; }).join('|');
+    if (o !== order) { order = o; buildIndex(m.apps); }
+    var a = m.apps[m.index];
+    if (first) {
+      var s = a ? hang(a, true) : null; placard(a, s, true); sel = m.index; setMode('rest'); restyleLater();
+    } else if (m.index !== sel) {
+      sel = m.index;
+      placard(a, a && theme(a).art ? nextStyle[theme(a).art] : null);
+      clearTimeout(dwellTimer);
+      dwellTimer = setTimeout(function () {
+        if (mode !== 'awake' && mode !== 'rest') return;
+        var cur = model.apps[model.index];
+        if (cur && cur.id !== hungId) { var st = hang(cur); placard(cur, st, true); }
+      }, DWELL_MS);
+    }
+    var cells = idx.querySelectorAll('.g-cell'), i;
+    for (i = 0; i < cells.length; i++) cells[i].className = 'g-cell' + (i === m.index ? ' is-sel' : '');
+    brass.style.transform = 'translate3d(' + (m.index * CELL + 18) + 'px,0,0)';
+    var util = m.zone === 'util';
+    idx.className = 'g-idx' + (util ? ' is-util' : '');
+    topEl.className = 'g-top' + (util ? ' is-util' : '');
+    for (i = 0; i < utEls.length; i++) utEls[i].className = 'g-ut' + (util && m.util === i ? ' is-focus' : '');
+    clockEl.textContent = m.clock;
+    nightEl.style.opacity = String(nightLevel());
+  }
+
+  window.FrameCinema = {
+    render: render,
+    previewLaunch: previewLaunch,
+    startLaunch: startLaunch,
+    finishLaunch: finishLaunch,
+    handleKey: handleKey,
+    state: function () { return { active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
+  };
+}());
