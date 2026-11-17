@@ -11,6 +11,9 @@
   var MEDIUM = { watercolour: 'watercolour and ink on paper', gouache: 'gouache on board', impressionist: 'oil on canvas', japanese: 'ink and colour on paper' };
   /* mat: daytime mat colour; veil: deep brand tone for the opening screen; titles follow STYLES order. */
   var THEMES = {
+    /* Made with `npm run art -- crunchyroll` (art/recipes/crunchyroll.json); found by name whatever its TV ID. */
+    crunchyroll: { art: 'crunchyroll', names: ['crunchyroll'], label: 'Crunchyroll', kind: 'anime', icon: ICON + 'crunchyroll.svg', brand: '#F47521', mat: '#E8DFD3', veil: '#2A1408',
+      titles: ['Orange Moon, Wet Paper', 'Arcs in Persimmon', 'Rooftops at Dusk', 'The Orange Balloon'] },
     xbox: { art: 'xbox', label: 'Xbox', kind: 'games · on loan from HDMI 2', icon: ICON + 'xbox.svg', brand: '#107C10', mat: '#E8E5DD', veil: '#0B1409', verb: 'Switching to', note: 'HDMI 2',
       titles: ['Green Bloom, Four Petals', 'Composition with Green Sphere', 'Fairground at Dusk', 'Game Night Sky'] },
     'com.samsung.tv.airplay-app-2': { art: 'airplay', label: 'AirPlay', kind: 'screen mirroring', icon: OWN + 'airplay-icon.svg', brand: '#2a6fb8', mat: '#DEE3DD', veil: '#0A1218', verb: 'Getting ready for', note: 'On your Mac, choose Control Centre, then Screen Mirroring.',

@@ -144,8 +144,8 @@ try {
  // Themes match by app name; an app without paintings gets a calm generated stand-in, even if its icon is missing.
  {
   const errors=[];
-  const pg=await fresh(false,{version:2,look:{bg:'photo'},dock:['xbox','Q.Flix','Y.Plain'],appRecords:[
-   {id:'Q.Flix',appId:'Q.Flix',name:'Netflix',icon:''},{id:'Y.Plain',appId:'Y.Plain',name:'Plain',icon:'/missing/plain-icon.png'}]});
+  const pg=await fresh(false,{version:2,look:{bg:'photo'},dock:['xbox','Q.Flix','Y.Plain','X.Crunchy'],appRecords:[
+   {id:'Q.Flix',appId:'Q.Flix',name:'Netflix',icon:''},{id:'X.Crunchy',appId:'X.Crunchy',name:'Crunchyroll',icon:''},{id:'Y.Plain',appId:'Y.Plain',name:'Plain',icon:'/missing/plain-icon.png'}]});
   pg.on('pageerror',e=>errors.push(e));
   await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowRight');
   await wait(pg,()=>FrameCinema.state().selected==='Q.Flix' && FrameCinema.state().art.shown);
@@ -155,6 +155,10 @@ try {
   await wait(pg,()=>FrameCinema.state().selected==='Y.Plain' && FrameCinema.state().art.shown===null && FrameCinema.state().art.requests>2);
   assert.equal((await state(pg)).standIn,true);
   assert.equal(await pg.evaluate(()=>[...document.querySelectorAll('.g-art.is-on')].sort((a,b)=>b.style.zIndex-a.style.zIndex)[0].querySelectorAll('canvas').length),1,'stand-in canvas on the wall');
+  await pg.keyboard.press('ArrowRight');
+  await wait(pg,()=>FrameCinema.state().selected==='X.Crunchy' && FrameCinema.state().art.shown);
+  assert.match((await state(pg)).art.shown,/\/crunchyroll-(watercolour|gouache|impressionist|japanese)\.jpg$/,'Crunchyroll finds its paintings by name');
+  assert.equal(await pg.evaluate(u=>fetch(u).then(r=>r.status),(await state(pg)).art.shown),200,'the painting ships with the app');
   await pg.waitForTimeout(500);
   assert.deepEqual(errors,[]);
   await pg.close();
