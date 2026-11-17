@@ -49,12 +49,16 @@
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function norm(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
-  /* By native ID first; then by app name, so paintings made for an app (e.g. Crunchyroll) find it whatever its TV ID. */
+  /* By native ID first; then by app name. A theme's `names` also match inside the TV's app name or ID
+     (store names vary: "Crunchyroll: Anime & Drama", "xxxxxxxxxx.CrunchyrollTV"). */
   function theme(a) {
-    var t = a && THEMES[a.id], k, n;
+    var t = a && THEMES[a.id], k, n, id;
     if (t) return t;
-    n = a ? norm(a.name) : '';
-    if (n) for (k in THEMES) if (THEMES.hasOwnProperty(k) && (norm(THEMES[k].label) === n || (THEMES[k].names || []).indexOf(n) >= 0)) return THEMES[k];
+    n = a ? norm(a.name) : ''; id = a ? norm(a.appId || a.id) : '';
+    function named(th) {
+      return (th.names || []).some(function (x) { return n.indexOf(x) >= 0 || id.indexOf(x) >= 0; });
+    }
+    if (n) for (k in THEMES) if (THEMES.hasOwnProperty(k) && (norm(THEMES[k].label) === n || named(THEMES[k]))) return THEMES[k];
     return { art: null, label: a ? a.name : 'Home', kind: 'your apps', icon: a && a.icon ? a.icon : '', word: a ? a.name.charAt(0) : '', brand: '#6E6458', mat: '#E4DED2', veil: '#151310', titles: null };
   }
   function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
