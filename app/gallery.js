@@ -134,7 +134,7 @@
     var q = function (s) { return root.querySelector(s); };
     var all = root.querySelectorAll('.g-art'), m = root.querySelectorAll('.g-matc');
     arts = [all[0], all[1]]; mats = [m[0], m[1]]; mats[1].style.opacity = '0';
-    light = q('.g-light'); nightEl = q('.g-night');
+    light = q('.g-light'); nightEl = q('.g-night'); drawLight();
     plac = q('.g-plac'); pName = q('.g-pn'); pCredit = q('.g-pc');
     idx = q('.g-idx'); brass = q('.g-brass'); topEl = q('.g-top'); utEls = root.querySelectorAll('.g-ut'); clockEl = q('.g-clock'); gClockEl = q('.g-gclock');
     lp = q('.g-lp'); lMark = q('.g-lmark'); lVerb = q('.g-lv'); lName = q('.g-lname'); lNote = q('.g-lnote'); lSub = q('.g-lsub');
@@ -180,8 +180,6 @@
     } else {
       inc.className += ' is-pre'; void inc.offsetWidth;
       inc.className = inc.className.replace(' is-pre', ' is-on');
-      light.className = 'g-light g-l is-dip';
-      setTimeout(function () { light.className = 'g-light g-l'; }, 600);
       setTimeout(function () { if (out !== arts[ca]) out.className = out.className.replace(' is-on', '') + ' is-off'; }, 500);
     }
     ca = 1 - ca;
@@ -200,6 +198,20 @@
     if (instant) { fill(); plac.className = 'g-plac'; return; }
     plac.className = 'g-plac is-swap';
     placTimer = setTimeout(function () { fill(); plac.className = 'g-plac'; }, 120);
+  }
+
+  /* The picture light: a warm glow from above and a soft vignette, drawn once at half size (a smooth gradient scales well). */
+  function drawLight() {
+    var cv = document.createElement('canvas'), x, W = 960, H = 540;
+    cv.width = W; cv.height = H; x = cv.getContext('2d');
+    function oval(cx, cy, rx, ry, stops) {
+      var g = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+      stops.forEach(function (st) { g.addColorStop(st[0], st[1]); });
+      x.save(); x.translate(cx, cy); x.scale(1, ry / rx); x.fillStyle = g; x.fillRect(-W * 2, -H * 4, W * 4, H * 8); x.restore();
+    }
+    oval(W * 0.5, H * 0.4, W * 0.8, H * 0.7, [[0, 'rgba(30,20,10,0)'], [0.6, 'rgba(30,20,10,0)'], [1, 'rgba(30,20,10,.16)']]);
+    oval(W * 0.5, -H * 0.08, W * 0.52, H * 0.62, [[0, 'rgba(255,224,182,.20)'], [0.55, 'rgba(255,224,182,.06)'], [0.78, 'rgba(255,224,182,0)'], [1, 'rgba(255,224,182,0)']]);
+    light.appendChild(cv);
   }
 
   /* ---------- stand-ins: a calm colour-field painting for apps that have no paintings yet ---------- */
@@ -434,7 +446,8 @@
     for (i = 0; i < utEls.length; i++) utEls[i].className = 'g-ut' + (util && m.util === i ? ' is-focus' : '');
     clockEl.textContent = m.clock;
     applyLook(m.look || {}, m.clock);
-    nightEl.style.opacity = String(nightLevel());
+    var night = nightLevel();
+    nightEl.style.opacity = String(night); nightEl.className = 'g-night g-l' + (night > 0 ? ' is-on' : '');
   }
 
   /* Owner choices from Settings > Gallery. Auto mat follows the night veil: charcoal from 22:30 to 06:00. */

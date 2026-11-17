@@ -232,6 +232,19 @@ try {
   assert.equal(await count(),before,'no paintings are fetched while the owner is still pressing');
   await pg.close();
  }
+ // TV speed: no live CSS gradients over the wall. The picture light is drawn once on a canvas; night and veil are switched off while transparent.
+ {
+  const pg=await fresh();
+  const l=await pg.evaluate(()=>{const cs=s=>getComputedStyle(document.querySelector(s));
+   return {lightBg:cs('.g-light').backgroundImage,canvas:!!document.querySelector('.g-light canvas'),veil:cs('.g-lveil').visibility,night:cs('.g-night').visibility,nightOp:cs('.g-night').opacity};});
+  assert.equal(l.lightBg,'none','no CSS gradient on the light layer'); assert.ok(l.canvas,'light drawn on a canvas');
+  assert.equal(l.veil,'hidden','veil off at rest');
+  if(+l.nightOp===0) assert.equal(l.night,'hidden','night off while transparent');
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowRight');
+  await pg.waitForTimeout(100);
+  assert.equal(await pg.evaluate(()=>document.querySelector('.g-light').className.indexOf('is-dip')),-1,'no light dip on a painting change');
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

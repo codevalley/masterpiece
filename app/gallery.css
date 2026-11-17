@@ -47,13 +47,13 @@
 /* The bevel is the mat's cut edge: a whiter core catching the light, slightly shaded on the upper and left faces. */
 .g-bevel{position:absolute;left:183px;top:71px;width:1554px;height:882px;box-sizing:border-box;border:9px solid;border-color:#EFE9DE #FAF7F0 #FFFFFF #F2EDE3}
 
-.g-light{z-index:6;pointer-events:none;
-  background:radial-gradient(ellipse 52% 62% at 50% -8%,rgba(255,224,182,.20),rgba(255,224,182,.06) 55%,rgba(255,224,182,0) 78%),
-             radial-gradient(ellipse 80% 70% at 50% 40%,rgba(30,20,10,0) 60%,rgba(30,20,10,.16) 100%);
-  transition:opacity 700ms cubic-bezier(.4,0,.2,1)}
-.g-light.is-dip{opacity:.55;transition:opacity 200ms}
-.g-night{z-index:8;pointer-events:none;background:#2A1A0A;opacity:0;transition:opacity 30s linear}
-.g-lveil{z-index:9;pointer-events:none;background:var(--g-veil);opacity:0;transition:opacity 500ms cubic-bezier(.4,0,.2,1)}
+/* The picture light is drawn once on a canvas (see gallery.js). Live full-screen CSS gradients over the wall cost the TV
+   about 270 ms a frame whenever anything beneath them moved. Night and veil are switched off while transparent. */
+.g-light{z-index:6;pointer-events:none;will-change:transform;transition:opacity 700ms cubic-bezier(.4,0,.2,1)}
+.g-light canvas{display:block;width:1920px;height:1080px}
+.g-night{z-index:8;pointer-events:none;background:#2A1A0A;opacity:0;visibility:hidden;transition:opacity 30s linear,visibility 0s linear 30s}
+.g-night.is-on{visibility:visible;transition:opacity 30s linear,visibility 0s}
+.g-lveil{z-index:9;pointer-events:none;background:var(--g-veil);opacity:0;visibility:hidden;transition:opacity 500ms cubic-bezier(.4,0,.2,1),visibility 0s linear 500ms}
 
 /* UI printed on the mat, never on the art. */
 .g-ui{z-index:10}
@@ -99,7 +99,7 @@
 .is-launch .g-mat,.is-away .g-mat{-webkit-transform:scale(1.3);transform:scale(1.3);opacity:0;transition:transform 720ms cubic-bezier(.65,0,.35,1) 120ms,opacity 360ms cubic-bezier(.4,0,1,1) 480ms}
 .is-launch .g-art.is-on,.is-away .g-art.is-on{-webkit-transform:none;transform:none;transition:opacity 900ms,transform 720ms cubic-bezier(.65,0,.35,1) 120ms}
 .is-launch .g-light,.is-away .g-light{opacity:0;transition:opacity 500ms}
-.is-launch .g-lveil,.is-away .g-lveil{opacity:.72;transition:opacity 600ms cubic-bezier(.4,0,.2,1) 600ms}
+.is-launch .g-lveil,.is-away .g-lveil{opacity:.72;visibility:visible;transition:opacity 600ms cubic-bezier(.4,0,.2,1) 600ms,visibility 0s}
 
 .g-lp{position:absolute;left:0;top:742px;width:1920px;text-align:center;color:#EFE8DA;opacity:0;-webkit-transform:translate3d(0,8px,0);transform:translate3d(0,8px,0);transition:opacity 300ms,transform 300ms}
 .g-lp.is-on{opacity:1;-webkit-transform:none;transform:none;transition:opacity 600ms cubic-bezier(.16,1,.3,1),transform 700ms cubic-bezier(.16,1,.3,1)}
@@ -146,3 +146,4 @@
   linear-gradient(270deg,rgba(30,20,10,.16),rgba(30,20,10,0) 22px),
   linear-gradient(0deg,rgba(30,20,10,.1),rgba(30,20,10,0) 12px)}
 .d-deep .g-bevel{left:178px;top:66px;width:1564px;height:892px;border-width:14px;border-color:#E6DFD2 #F8F4EC #FFFFFF #EAE3D7}
+
