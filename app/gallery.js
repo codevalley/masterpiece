@@ -45,7 +45,7 @@
   var gClockEl, lookCls = ' c-small m-warm d-shadowbox';
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  var shownId = null, matMode = null, held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
+  var selId = null, shownId = null, matMode = null, held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function norm(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
@@ -444,7 +444,8 @@
     var a = m.apps[m.index];
     if (first) {
       var s = a ? hang(a, true) : null; placard(a, s, true); sel = m.index; setMode('rest'); restyleLater();
-    } else if (m.index !== sel) {
+    } else if (m.index !== sel || (a && a.id !== selId)) {
+      /* The selection moved, or the app at this place changed (taken down in Apps on Home). */
       sel = m.index;
       placard(a, a && theme(a).art ? nextStyle[theme(a).art] : null);
       clearTimeout(dwellTimer);
@@ -461,6 +462,7 @@
         if (cur.id !== hungId) { var st = hang(cur); placard(cur, st, true); }
       }, DWELL_MS);
     }
+    selId = a ? a.id : null;
     var cells = idx.querySelectorAll('.g-cell'), i;
     for (i = 0; i < cells.length; i++) cells[i].className = 'g-cell' + (i === m.index ? ' is-sel' : '');
     brass.style.transform = 'translate3d(' + (m.index * CELL + 18) + 'px,0,0)';

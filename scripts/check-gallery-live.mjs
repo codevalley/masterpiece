@@ -356,6 +356,8 @@ try {
   assert.ok(!tile.plexDot && tile.plexCanvas && tile.plexCred==='your apps','collection tile: no dot, stand-in: '+JSON.stringify(tile));
   const long=await pg.evaluate(()=>{const ts=[...document.querySelectorAll('.gt')],t=ts.find(x=>/very long/.test(x.querySelector('.label').textContent)),l=t.querySelector('.label');return {over:l.scrollWidth>l.clientWidth,right:l.getBoundingClientRect().right,tileRight:t.getBoundingClientRect().right};});
   assert.ok(long.over && long.right<=long.tileRight+0.5,'long name ellipsised within its tile: '+JSON.stringify(long));
+  const fu=await pg.evaluate(()=>{const t=document.querySelector('.gt'),had=t.classList.contains('is-focus');t.classList.add('is-focus');const cs=getComputedStyle(t.querySelector('.label')),r=cs.borderBottomColor+' '+cs.borderBottomWidth+' '+cs.textDecorationLine;if(!had)t.classList.remove('is-focus');return r;});
+  assert.equal(fu,'rgb(168, 138, 85) 2px none','tile focus underline is a brass border');
   // Navigation across the rule by column: wall rows are slots 0-4 and 5-8; the collection starts on row 3 (slot 10).
   const focus=()=>pg.evaluate(()=>{const f=document.querySelector('.gt.is-focus');return f?f.querySelector('.label').textContent:null;});
   if(await focus()===null) await pg.keyboard.press('ArrowDown'); // opened while the catalogue loaded: focus starts on the header
@@ -389,8 +391,9 @@ try {
   assert.deepEqual(g.secs,['The wall','Home','The TV']);
   assert.deepEqual(g.keys,['Clock','Mat','Depth','Apps on Home','Samsung Home','TV settings','Inputs']);
   assert.deepEqual(g.vals.slice(3),['9 of 9','opens Samsung’s launcher','picture, sound, network','HDMI']);
-  const focusStyle=await pg.evaluate(()=>{const f=document.querySelector('.settings-group.is-focus'),k=f.querySelector('.sg-k');return {deco:getComputedStyle(k).textDecorationColor,bg:getComputedStyle(f).backgroundColor};});
-  assert.equal(focusStyle.deco,'rgb(168, 138, 85)'); assert.match(focusStyle.bg,/rgba\(0, 0, 0, 0\)|transparent/);
+  // Focus underline as a 2px brass border: text-decoration-thickness/underline-offset need Chromium 87+, the TV has 85.
+  const focusStyle=await pg.evaluate(()=>{const f=document.querySelector('.settings-group.is-focus'),k=f.querySelector('.sg-k'),cs=getComputedStyle(k);return {deco:cs.borderBottomColor+' '+cs.borderBottomWidth+' '+cs.textDecorationLine,bg:getComputedStyle(f).backgroundColor};});
+  assert.equal(focusStyle.deco,'rgb(168, 138, 85) 2px none'); assert.match(focusStyle.bg,/rgba\(0, 0, 0, 0\)|transparent/);
   const prev=await pg.evaluate(()=>{const r=document.querySelector('.scene').getBoundingClientRect(),st=document.querySelector('.stage').getBoundingClientRect(),k=st.width/1920;
    return {x:(r.left-st.left)/k,y:(r.top-st.top)/k,w:r.width/k,h:r.height/k,wall:document.querySelector('.home').classList.contains('cinematic'),vis:getComputedStyle(document.querySelector('.home')).visibility};});
   assert.ok(Math.abs(prev.x-1000)<=4&&Math.abs(prev.y-300)<=4&&Math.abs(prev.w-728)<=4&&Math.abs(prev.h-410)<=4&&prev.wall&&prev.vis==='visible','live wall preview card: '+JSON.stringify(prev));
@@ -447,6 +450,45 @@ try {
   assert.equal(await pg.$$eval('.ed-strip .ed-slot',e=>e.length),1,'an empty slot appears at 8 of 9');
   assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('.eo-sep')].some(e=>e.textContent==='Just taken down')));
   assert.equal(await txt('.s-label.z-home'),'On the wall · 8 of 9');
+  await pg.close();
+ }
+ // Review fix: a missing thumbnail falls back to the stand-in, never a broken image.
+ {
+  const pg=await p.browser.newPage();
+  await pg.addInitScript(mocks);
+  await pg.route('**/assets/gallery/thumbs/**',r=>r.fulfill({status:404,body:''}));
+  await pg.goto(p.baseURL+'/home/?gallery=tv');
+  await wait(pg,()=>window.FrameCinema && ShoreQA.ready());
+  await pg.evaluate(()=>ShoreQA.scene('apps'));
+  await wait(pg,()=>ShoreQA.state().catalog.loaded && document.querySelector('.gt'));
+  await wait(pg,()=>{const t=[...document.querySelectorAll('.gt')].find(x=>x.querySelector('.label').textContent==='Xbox');return t && t.querySelector('.gt-win canvas');});
+  assert.equal(await pg.evaluate(()=>[...document.querySelectorAll('.gt-win img')].filter(i=>i.complete&&!i.naturalWidth&&getComputedStyle(i).display!=='none').length),0,'no broken images');
+  await pg.close();
+ }
+ // Review fix: after taking down the app the wall shows, the wall hangs the newly selected app.
+ {
+  const pg=await fresh();
+  await wait(pg,()=>ShoreQA.ready() && FrameCinema.state().art.shown);
+  assert.equal((await state(pg)).selected,'xbox');
+  await pg.evaluate(()=>ShoreQA.scene('editor'));
+  await pg.evaluate(()=>ShoreQA.activate('editor.remove.xbox'));
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().home[0]),'com.samsung.tv.airplay-app-2');
+  await pg.evaluate(()=>ShoreQA.scene('home'));
+  await wait(pg,()=>FrameCinema.state().selected==='com.samsung.tv.airplay-app-2' && /\/airplay-/.test(FrameCinema.state().art.shown||''));
+  await pg.close();
+ }
+ // Review fix: when All apps scrolls, a quiet cue shows there is more below.
+ {
+  const pg=await p.browser.newPage();
+  await pg.addInitScript(mocks);
+  await pg.addInitScript(()=>{tizen.application.getAppsInfo=ok=>setTimeout(()=>ok(Array.from({length:20},(_,i)=>({id:'Abcdefgh'+String(i).padStart(2,'0')+'.App'+i,name:'App '+String(i).padStart(2,'0'),show:true,iconPath:''}))),10);});
+  await pg.goto(p.baseURL+'/home/?gallery=tv');
+  await wait(pg,()=>window.FrameCinema && ShoreQA.ready());
+  await pg.evaluate(()=>ShoreQA.scene('apps'));
+  await wait(pg,()=>ShoreQA.state().catalog.loaded && document.querySelectorAll('.gt').length>20);
+  const cue=await pg.evaluate(()=>{const c=document.querySelector('.grid-after'),cs=getComputedStyle(c),r=c.getBoundingClientRect(),st=document.querySelector('.stage').getBoundingClientRect(),k=st.width/1920;
+   return {on:c.classList.contains('is-on'),display:cs.display,bottom:(r.bottom-st.top)/k,color:cs.color};});
+  assert.ok(cue.on && cue.display!=='none' && cue.bottom<=1080,'more-below cue visible: '+JSON.stringify(cue));
   await pg.close();
  }
  // The packaged file entry point activates the gallery without a URL flag.

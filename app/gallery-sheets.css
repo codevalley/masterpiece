@@ -35,7 +35,14 @@
 
 /* All apps: the collection. Flat framed thumbnails; no shadows, outlines or bevels (owner: "tacky"). */
 .g-cat .grid-view{left:192px;top:262px;width:1560px;height:780px}
-.g-cat .row-cue{display:none}
+/* Scroll cues stay (quiet chevrons in faint ink) so long lists show there is more. */
+.g-cat .row-cue{color:var(--faint)}
+.g-cat .grid-before,.g-cat .grid-after{left:auto;right:150px}
+.g-cat .grid-before{top:222px}
+.g-cat .grid-after{top:1036px}
+.g-cat .editor-before,.g-cat .editor-after{left:1744px}
+.g-cat .editor-before{top:440px}
+.g-cat .editor-after{top:960px}
 .g-cat .gt{width:280px;height:228px;border-radius:0;background:none;box-shadow:none;transition:none}
 .g-cat .gt.is-focus{background:none;box-shadow:none}
 .g-cat .gt-mat{position:absolute;left:0;top:0;width:280px;height:158px;background:var(--card);transition:transform 200ms cubic-bezier(.2,.9,.25,1.1)}
@@ -45,7 +52,7 @@
 .g-cat .gt-cred{position:absolute;left:0;top:210px;width:280px;font-weight:500;font-size:17px;line-height:20px;letter-spacing:.04em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform 200ms cubic-bezier(.2,.9,.25,1.1)}
 .g-cat .gt-dot{display:inline-block;width:7px;height:7px;border-radius:4px;background:var(--brass);margin:0 7px 2px 0;vertical-align:middle}
 .g-cat .gt.is-focus .gt-mat,.g-cat .gt.is-focus .label,.g-cat .gt.is-focus .gt-cred{-webkit-transform:translate3d(0,-8px,0);transform:translate3d(0,-8px,0)}
-.g-cat .gt.is-focus .label{text-decoration:underline;text-decoration-color:var(--brass);text-decoration-thickness:2px;text-underline-offset:5px}
+.g-cat .gt.is-focus .label{text-underline-offset:5px}
 .g-cat .gt-sep{position:absolute;left:0;top:0;width:1536px;height:44px;box-sizing:border-box;padding-top:12px;font-weight:600;font-size:15px;line-height:18px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line)}
 
 /* Settings: the gallery guide. Sections of ruled rows; key left in the display face, value right in italics. */
@@ -54,10 +61,9 @@
 .g-cat .sg-sec:first-child{margin-top:0}
 .g-cat .settings-group.sg-row{height:58px;padding:0;margin:0;border-radius:0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:none;color:var(--ink);transition:none}
 .g-cat .settings-group.sg-row+.settings-group.sg-row{margin-top:0}
-.g-cat .sg-k{font-family:GalleryDisplay,Georgia,serif;font-weight:400;font-size:32px;line-height:40px;font-variation-settings:"opsz" 48;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:8px}
+.g-cat .sg-k{font-family:GalleryDisplay,Georgia,serif;font-weight:400;font-size:32px;line-height:40px;font-variation-settings:"opsz" 48;text-underline-offset:8px}
 .g-cat .sg-v{font-family:GalleryDisplay,Georgia,serif;font-style:italic;font-weight:360;font-size:24px;color:var(--mute);white-space:nowrap}
 .g-cat .settings-group.sg-row.is-focus{background:none;color:var(--ink);border-bottom-color:var(--brass)}
-.g-cat .settings-group.sg-row.is-focus .sg-k{text-decoration-color:var(--brass)}
 
 /* The live resting wall as a framed preview card beside Settings and its details. */
 .g-cat.at-settings .sheet{z-index:1}
@@ -77,8 +83,7 @@
 .g-cat .setting-label{font-weight:600;font-size:16px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
 .g-cat .setting-choice{min-height:0;height:84px;padding:0;border-radius:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-family:GalleryDisplay,Georgia,serif;font-size:32px;font-weight:400;letter-spacing:0}
 .g-cat .setting-choice.is-focus{background:none;color:var(--ink);border-bottom-color:var(--brass)}
-.g-cat .setting-name{text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:8px}
-.g-cat .setting-choice.is-focus .setting-name{text-decoration-color:var(--brass)}
+.g-cat .setting-name{text-underline-offset:8px}
 .g-cat .setting-description{font-style:italic;font-size:22px;color:var(--mute)}
 .g-cat .setting-tick{color:var(--brass)}
 .g-cat .setting-choice.is-disabled{color:var(--faint)}
@@ -110,9 +115,8 @@
 .g-cat .er{width:700px;height:54px}
 .g-cat .er-name{padding:0;border-radius:0;border-bottom:1px solid var(--line);background:none;box-shadow:none;font-family:GalleryDisplay,Georgia,serif;font-size:28px;font-weight:400;letter-spacing:0;color:var(--ink)}
 .g-cat .er-num{width:42px;text-align:left;font-family:GalleryDisplay,Georgia,serif;font-size:22px;color:var(--faint)}
-.g-cat .er-text{text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:7px}
+.g-cat .er-text{text-underline-offset:7px}
 .g-cat .er-name.is-focus{background:none;box-shadow:none;border-bottom-color:var(--brass)}
-.g-cat .er-name.is-focus .er-text,.g-cat .er.is-lifted .er-text{text-decoration-color:var(--brass)}
 .g-cat .er.is-lifted .er-name{background:none;box-shadow:none}
 .g-cat .er-rm{width:200px;border-radius:0;justify-content:flex-end;background:none;font-family:GalleryText,Arial,sans-serif;font-size:18px;letter-spacing:.04em;color:var(--mute);border-bottom:1px solid var(--line)}
 .g-cat .er-rm span{border-bottom:2px solid transparent;padding-bottom:3px}
@@ -122,8 +126,7 @@
 .g-cat .ed-other-view{left:1028px;top:440px;width:700px;height:540px}
 .g-cat .eo{height:54px;padding:0;border-radius:0;border-bottom:1px solid var(--line);background:none;box-shadow:none;font-family:GalleryDisplay,Georgia,serif;font-size:28px;font-weight:400;letter-spacing:0;color:var(--ink)}
 .g-cat .eo.is-focus{background:none;box-shadow:none;border-bottom-color:var(--brass)}
-.g-cat .eo-text{text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:7px}
-.g-cat .eo.is-focus .eo-text{text-decoration-color:var(--brass)}
+.g-cat .eo-text{text-underline-offset:7px}
 .g-cat .eo .verb{font-family:GalleryText,Arial,sans-serif;font-size:18px;letter-spacing:.04em;color:var(--mute);background:none}
 .g-cat .eo .verb.is-off{color:var(--faint)}
 .g-cat .eo-sep{font-family:GalleryText,Arial,sans-serif;font-weight:600;font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint)}
@@ -133,3 +136,9 @@
 .g-cat .ed-ic{position:relative;flex:none;width:40px;height:32px;margin-right:18px}
 .g-cat .ed-ic .g-mask{position:absolute;left:4px;top:1px;width:30px;height:30px;background:var(--mute);-webkit-mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;mask-position:center;mask-size:contain;mask-repeat:no-repeat}
 .g-cat .ed-ic .g-word{position:absolute;left:0;top:2px;width:40px;text-align:center;font-family:GalleryDisplay,Georgia,serif;font-weight:600;font-size:18px;line-height:28px;color:var(--mute)}
+
+/* Focus underline: a 2px brass border under the text (text-decoration-thickness/underline-offset need Chromium 87+; the TV has 85). */
+.g-cat .gt .label{width:auto;max-width:280px;box-sizing:border-box;height:34px;padding-bottom:0;border-bottom:2px solid transparent}
+.g-cat .gt.is-focus .label{border-bottom-color:var(--brass)}
+.g-cat .sg-k,.g-cat .setting-name,.g-cat .er-text,.g-cat .eo-text{padding-bottom:3px;border-bottom:2px solid transparent}
+.g-cat .settings-group.sg-row.is-focus .sg-k,.g-cat .setting-choice.is-focus .setting-name,.g-cat .er-name.is-focus .er-text,.g-cat .er.is-lifted .er-text,.g-cat .eo.is-focus .eo-text{border-bottom-color:var(--brass)}

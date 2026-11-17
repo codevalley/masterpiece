@@ -1638,6 +1638,15 @@
       return galleryOn() ? '<div class="msg-card">' + body + '</div>' : body;
     }
   };
+  /* A thumbnail that fails to load (missing file, 404) gives way to the stand-in; never a broken image. */
+  function thumbFallback(win, a) {
+    var img = win.querySelector('img');
+    if (!img || img._fallback) return;
+    img._fallback = true;
+    function fail() { if (!img.parentNode) return; img.style.display = 'none'; if (!win.querySelector('canvas')) win.appendChild(window.FrameCinema.standInThumb(a)); }
+    img.onerror = fail;
+    if (img.complete && !img.naturalWidth) fail();
+  }
   function gridTileHtml(id) {
     var a = app(id), art, state;
     if (galleryOn()) {
@@ -1665,6 +1674,7 @@
         setContent(tile, [it.id, app(it.id).name, onHome(it.id)].join('|'), function () { return gridTileHtml(it.id); });
         win = g ? tile.querySelector('.gt-win') : null;
         if (win && !win.firstChild) win.appendChild(window.FrameCinema.standInThumb(app(it.id)));
+        else if (win) thumbFallback(win, app(it.id));
         tile.className = 'gt' + (focus ? ' is-focus' : '');
         tile.style.transform = 'translate3d(' + ((L.slots[i] % COLS) * GRID_COL) + 'px,' + gridRowY(Math.floor(L.slots[i] / COLS), L) + 'px,0)';
         tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', app(it.id).name);
