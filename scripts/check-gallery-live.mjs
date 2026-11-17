@@ -117,6 +117,29 @@ try {
   assert.equal(g.top,0); assert.equal(g.left,0); assert.ok(Math.abs(g.depthX-1)<.002);
   await pg.close();
  }
+ // Gallery settings: Clock, Mat and Depth are saved, survive a reload, and old or odd saves fall back to today's look.
+ {
+  const cls=pg=>pg.evaluate(()=>document.querySelector('.gallery').className);
+  const pg=await fresh();
+  assert.match(await cls(pg),/\bc-small\b/); assert.match(await cls(pg),/\bm-(warm|charcoal)\b/); assert.match(await cls(pg),/\bd-shadowbox\b/);
+  await wait(pg,()=>ShoreQA.ready());
+  await pg.evaluate(()=>ShoreQA.scene('settings'));
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().focusAction),'settings.group.gallery','Gallery is the first Settings row');
+  assert.deepEqual(await pg.evaluate(()=>ShoreQA.actions().filter(a=>/^settings\.(group\.|editor)/.test(a))),['settings.group.gallery','settings.group.background','settings.group.typography','settings.group.focus','settings.editor','settings.group.samsung'],'six rows: Gallery replaces the dock-only Layout');
+  await pg.evaluate(()=>ShoreQA.activate('settings.group.gallery'));
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().settingsGroup),'gallery');
+  for(const a of ['choice.clock.gallery','choice.mat.charcoal','choice.depth.deep']) assert.ok(await pg.evaluate(a=>ShoreQA.activate(a),a),a);
+  const look=await pg.evaluate(()=>JSON.parse(localStorage.getItem('cleanframe.home.v1')).look);
+  assert.equal(look.clock,'gallery'); assert.equal(look.mat,'charcoal'); assert.equal(look.depth,'deep');
+  await pg.reload(); await wait(pg,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
+  const c=await cls(pg); assert.match(c,/\bc-gallery\b/); assert.match(c,/\bm-charcoal\b/); assert.match(c,/\bd-deep\b/);
+  assert.match(await pg.locator('.g-gclock').textContent(),/\d{1,2}:\d{2} · (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d{1,2} [A-Z][a-z]+/);
+  await pg.evaluate(()=>{localStorage.setItem('cleanframe.home.v1',JSON.stringify({version:2,look:{bg:'photo',mat:'neon',clock:7}}));});
+  await pg.reload(); await wait(pg,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
+  const d=await cls(pg); assert.match(d,/\bc-small\b/); assert.match(d,/\bd-shadowbox\b/);
+  assert.equal(await pg.evaluate(()=>ShoreQA.state().look.mat),'warm','unknown mat falls back to warm');
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

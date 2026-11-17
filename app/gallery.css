@@ -118,3 +118,25 @@
 @media (prefers-reduced-motion: reduce){
   .g-art,.g-mat,.g-slab,.g-depth,.g-lp,.g-plac,.g-idx,.g-top{transition-duration:1ms!important;transition-delay:0ms!important}
 }
+
+/* Settings > Gallery. Clock: off / small (top bar when awake) / gallery (a museum label on the rest mat). */
+.g-gclock{position:absolute;left:0;top:1003px;width:1920px;text-align:center;font-family:GalleryDisplay,Georgia,serif;font-style:italic;font-weight:380;font-size:30px;letter-spacing:.01em;color:#6E6458;font-variation-settings:"SOFT" 100,"opsz" 36;opacity:0;transition:opacity 500ms cubic-bezier(.4,0,1,1)}
+.c-gallery.is-rest .g-gclock{opacity:1;transition:opacity 900ms cubic-bezier(.16,1,.3,1) 300ms}
+.c-off .g-clock{visibility:hidden}
+
+/* Mat: charcoal ignores the brand tint; ink lightens so the placard, icons and labels stay legible. */
+.m-charcoal .g-slab{background:#2E2B28}
+.m-charcoal .g-bevel{border-color:#3a3632 #34302c #2a2724 #312d29}
+.m-charcoal .g-pn{color:#EDE6DA}
+.m-charcoal .g-pc,.m-charcoal .g-pc i,.m-charcoal .g-ut,.m-charcoal .g-clock,.m-charcoal .g-gclock{color:#B9AE9C}
+.m-charcoal .g-ut.is-focus{color:#EDE6DA}
+.m-charcoal .g-cell .g-ink.g-mask{background:#B9AE9C}
+.m-charcoal .g-cell .g-ink.g-word{color:#B9AE9C}
+
+/* Depth: flat drops the shadowbox and bevel; deep carves the window further into the mat. */
+.d-flat .g-depth{visibility:hidden}
+.d-deep .g-box{background:linear-gradient(180deg,rgba(40,28,16,.5),rgba(40,28,16,.18) 14px,rgba(40,28,16,0) 40px),
+  linear-gradient(90deg,rgba(40,28,16,.34),rgba(40,28,16,0) 24px),
+  linear-gradient(270deg,rgba(40,28,16,.12),rgba(40,28,16,0) 12px),
+  linear-gradient(0deg,rgba(40,28,16,.1),rgba(40,28,16,0) 10px)}
+.d-deep .g-bevel{left:182px;top:70px;width:1556px;height:884px;border-width:10px}

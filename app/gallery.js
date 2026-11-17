@@ -37,6 +37,9 @@
   var model = null, order = '', hungId = null, sel = -1, ca = 0, cm = 0, z = 2;
   var mode = 'rest', token = 0, timers = [], dwellTimer = 0, idleTimer = 0, slowTimer = 0, restyleTimer = 0, placTimer = 0;
   var lastStyle = {}, nextStyle = {}, launchedId = null, covered = false;
+  var gClockEl, lookCls = ' c-small m-warm d-shadowbox';
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
@@ -106,6 +109,7 @@
       '<div class="g-light g-l"></div><div class="g-night g-l"></div><div class="g-lveil g-l"></div>' +
       '<div class="g-ui g-l">' +
         '<div class="g-top"><span class="g-ut" data-z="util" data-i="0" data-action="util.art">Art Mode</span><span class="g-ut" data-z="util" data-i="1" data-action="util.apps">All apps</span><span class="g-ut" data-z="util" data-i="2" data-action="util.samsung">Samsung Home</span><span class="g-ut" data-z="util" data-i="3" data-action="util.settings">Settings</span><time class="g-clock"></time></div>' +
+        '<time class="g-gclock"></time>' +
         '<div class="g-plac"><div class="g-pn"></div><div class="g-pc"></div></div>' +
         '<nav class="g-idx" aria-label="Your apps"><div class="g-brass"></div></nav>' +
         '<div class="g-lp" aria-live="polite"><div class="g-lmark"></div><div class="g-lv"></div><div><span class="g-ln"><span class="g-lname"></span><span class="g-hl"></span></span></div><div class="g-lnote"></div><div class="g-lsub">Back &nbsp;·&nbsp; return to the wall</div></div>' +
@@ -117,7 +121,7 @@
     arts = [all[0], all[1]]; mats = [m[0], m[1]]; mats[1].style.opacity = '0';
     light = q('.g-light'); nightEl = q('.g-night');
     plac = q('.g-plac'); pName = q('.g-pn'); pCredit = q('.g-pc');
-    idx = q('.g-idx'); brass = q('.g-brass'); topEl = q('.g-top'); utEls = root.querySelectorAll('.g-ut'); clockEl = q('.g-clock');
+    idx = q('.g-idx'); brass = q('.g-brass'); topEl = q('.g-top'); utEls = root.querySelectorAll('.g-ut'); clockEl = q('.g-clock'); gClockEl = q('.g-gclock');
     lp = q('.g-lp'); lMark = q('.g-lmark'); lVerb = q('.g-lv'); lName = q('.g-lname'); lNote = q('.g-lnote'); lSub = q('.g-lsub');
     demo = q('.g-demo');
     document.addEventListener('visibilitychange', onVisibility);
@@ -184,7 +188,7 @@
   /* ---------- states ---------- */
   function setMode(m) {
     mode = m;
-    root.className = 'gallery is-' + m;
+    root.className = 'gallery is-' + m + lookCls;
   }
   function bumpIdle() {
     clearTimeout(idleTimer);
@@ -347,7 +351,17 @@
     topEl.className = 'g-top' + (util ? ' is-util' : '');
     for (i = 0; i < utEls.length; i++) utEls[i].className = 'g-ut' + (util && m.util === i ? ' is-focus' : '');
     clockEl.textContent = m.clock;
+    applyLook(m.look || {}, m.clock);
     nightEl.style.opacity = String(nightLevel());
+  }
+
+  /* Owner choices from Settings > Gallery. Auto mat follows the night veil: charcoal from 22:30 to 06:00. */
+  function applyLook(look, time) {
+    var clock = look.clock || 'small', mat = look.mat || 'warm', depth = look.depth || 'shadowbox', d = new Date();
+    if (mat === 'auto') mat = nightLevel() >= 0.18 ? 'charcoal' : 'warm';
+    lookCls = ' c-' + clock + ' m-' + mat + ' d-' + depth;
+    root.className = 'gallery is-' + mode + lookCls;
+    gClockEl.textContent = time + ' · ' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
   }
 
   window.FrameCinema = {
