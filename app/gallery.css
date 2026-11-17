@@ -130,6 +130,9 @@
 .m-charcoal .g-ut.is-focus{color:#EDE6DA}
 .m-charcoal .g-cell .g-ink.g-mask{background:#B9AE9C}
 .m-charcoal .g-cell .g-ink.g-word{color:#B9AE9C}
+/* Brand inks like Apple TV's near-black vanish on charcoal; the selected mark turns light instead (the brass rule still marks it). */
+.m-charcoal .g-cell .g-br.g-mask{background:#EDE6DA}
+.m-charcoal .g-cell .g-br.g-word{color:#EDE6DA}
 
 /* Depth: flat drops the shadowbox and bevel; deep carves the window further into the mat. */
 .d-flat .g-depth{visibility:hidden}

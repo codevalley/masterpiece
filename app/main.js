@@ -473,6 +473,8 @@
     if (!a || busy) return;
     if (S.c.home.indexOf(id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = id; write(c, 'Last app'); }
     S.press = id; S.lastLaunch = a.name;
+    /* The gallery's opening screen lives on Home: launching from All apps returns there first, so it is seen and Back reaches it. */
+    if (window.FrameCinema) { while (top().id !== 'home' && S.stack.length > 1) pop(); render(); }
     if (window.FrameCinema && window.FrameCinema.previewLaunch(a)) return;
     if (window.FrameCinema) window.FrameCinema.startLaunch(a);
     perform(a.name, function (done) {
@@ -1106,7 +1108,8 @@
 
   function renderHome(t) {
     var hs = homeState(t);
-    if (window.FrameCinema && t.id === 'home') {
+    /* Settings detail views preview Home: under the gallery that preview is the wall itself. */
+    if (window.FrameCinema && (t.id === 'home' || isSettingsDetail(t))) {
       window.FrameCinema.render(homeEl, { apps: S.c.home.map(function (id) { return app(id); }), index: hs.i, zone: hs.zone, util: hs.u, clock: clockText(), look: { clock: S.c.clock, mat: S.c.mat, depth: S.c.depth } });
       return;
     }

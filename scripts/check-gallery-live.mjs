@@ -6,7 +6,8 @@ const state=page=>page.evaluate(()=>FrameCinema.state());
 const wait=(page,fn,arg)=>page.waitForFunction(fn,arg,{timeout:8000,polling:50});
 const mocks=()=>{
   window.calls=[];window.pending=null;
-  window.tizen={application:{launch:(id,ok,fail)=>{calls.push(id);window.pending={ok,fail};}},
+  window.tizen={application:{launch:(id,ok,fail)=>{calls.push(id);window.pending={ok,fail};},
+   getAppsInfo:ok=>setTimeout(()=>ok([{id:'AbCdEfGhIj.Crunchyroll',name:'Crunchyroll',show:true,iconPath:''}]),10)},
    systeminfo:{getPropertyValue:(_key,ok)=>ok({connected:[{type:'HDMI',number:2}],disconnected:[]})},
    tvwindow:{setSource:(src,ok)=>{calls.push(src.number);ok(src);}}};
 };
@@ -161,6 +162,32 @@ try {
   assert.equal(await pg.evaluate(u=>fetch(u).then(r=>r.status),(await state(pg)).art.shown),200,'the painting ships with the app');
   await pg.waitForTimeout(500);
   assert.deepEqual(errors,[]);
+  await pg.close();
+ }
+ // Review fixes: the selected icon stays legible on charcoal; Settings > Gallery previews the wall; launching from All apps shows the opening screen.
+ {
+  const pg=await fresh(false,{version:2,look:{bg:'photo',mat:'charcoal'}});
+  for(let i=0;i<5;i++) await pg.keyboard.press('ArrowRight');
+  await wait(pg,()=>FrameCinema.state().selected==='appletv');
+  const lum=await pg.evaluate(()=>{const c=getComputedStyle(document.querySelector('.g-cell.is-sel .g-br')).backgroundColor.match(/\d+/g).map(Number);return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255;});
+  assert.ok(lum>0.6,'selected icon is light on charcoal: '+lum);
+  await wait(pg,()=>ShoreQA.ready());
+  await pg.evaluate(()=>{ShoreQA.scene('settings');ShoreQA.activate('settings.group.gallery');});
+  assert.equal(await pg.evaluate(()=>document.querySelector('.home').classList.contains('cinematic')),true,'the Settings preview shows the wall, not the dock');
+  await pg.evaluate(()=>ShoreQA.activate('choice.mat.warm'));
+  await wait(pg,()=>/\bm-warm\b/.test(document.querySelector('.gallery').className));
+  await pg.close();
+ }
+ {
+  const pg=await fresh();
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowUp');await pg.keyboard.press('ArrowRight');await pg.keyboard.press('Enter');
+  await wait(pg,()=>ShoreQA.state().view==='apps' && ShoreQA.state().catalog.loaded);
+  await pg.evaluate(()=>ShoreQA.activate(ShoreQA.actions().find(a=>/Crunchyroll/.test(a))));
+  assert.equal(await view(pg),'home','launching from All apps returns to the wall');
+  assert.equal((await state(pg)).active,true,'the opening screen is showing');
+  assert.equal(await pg.evaluate(()=>calls.at(-1)),'AbCdEfGhIj.Crunchyroll');
+  await pg.keyboard.press('Escape');
+  await wait(pg,()=>!FrameCinema.state().active);
   await pg.close();
  }
  // The packaged file entry point activates the gallery without a URL flag.
