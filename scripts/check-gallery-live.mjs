@@ -281,6 +281,43 @@ try {
   assert.notDeepEqual(after.map(m=>m.on),before.map(m=>m.on),'the two mats swapped');
   await p2.close();
  }
+ // Phase 2 — the paper: sheets under the gallery sit on the wall's mat colour with gallery type; messages are a centred card.
+ {
+  const bg=pg=>pg.evaluate(()=>getComputedStyle(document.querySelector('.sheet')).backgroundColor);
+  const pg=await fresh();
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowUp');await pg.keyboard.press('ArrowRight');await pg.keyboard.press('Enter');
+  await wait(pg,()=>ShoreQA.state().view==='apps');
+  assert.equal(await bg(pg),'rgb(228, 222, 210)','warm paper');
+  assert.deepEqual(await pg.evaluate(()=>['.sheet-bg','.sheet-veil'].map(s=>getComputedStyle(document.querySelector(s)).visibility)),['hidden','hidden']);
+  assert.match(await pg.evaluate(()=>getComputedStyle(document.querySelector('.s-title')).fontFamily),/GalleryDisplay/);
+  assert.equal(await pg.locator('.s-kicker').textContent(),'The collection');
+  await wait(pg,()=>ShoreQA.ready());
+  await pg.evaluate(()=>ShoreQA.look({mat:'charcoal'}));
+  await wait(pg,()=>getComputedStyle(document.querySelector('.sheet')).backgroundColor==='rgb(46, 43, 40)');
+  await pg.evaluate(()=>ShoreQA.look({mat:'warm'}));
+  await wait(pg,()=>getComputedStyle(document.querySelector('.sheet')).backgroundColor==='rgb(228, 222, 210)');
+  await pg.keyboard.press('Escape');
+  await wait(pg,()=>ShoreQA.state().view==='home');
+  await pg.keyboard.press('ArrowUp');await pg.keyboard.press('ArrowLeft');await pg.keyboard.press('ArrowLeft');await pg.keyboard.press('ArrowLeft');await pg.keyboard.press('Enter');
+  await wait(pg,()=>ShoreQA.state().view==='message');
+  const m=await pg.evaluate(()=>{const t=document.querySelector('.msg-title'),c=t.parentElement.getBoundingClientRect(),st=document.querySelector('.stage').getBoundingClientRect(),k=st.width/1920;
+   return {font:getComputedStyle(t).fontFamily,cx:(c.left+c.width/2-st.left)/k,cy:(c.top+c.height/2-st.top)/k};});
+  assert.match(m.font,/GalleryDisplay/); assert.ok(Math.abs(m.cx-960)<=2 && Math.abs(m.cy-540)<=2,'message card centred: '+JSON.stringify(m));
+  await pg.close();
+ }
+ // At night the wall's night layer must not dim screens drawn over Home (All apps, Settings, messages).
+ {
+  const pg=await p.browser.newPage();
+  await pg.clock.install({time:new Date('2026-11-17T23:10:00')});
+  await pg.addInitScript(mocks);
+  await pg.goto(p.baseURL+'/home/?gallery=tv');
+  await wait(pg,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
+  assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.g-night')).visibility),'visible','night layer on over the wall at 23:10');
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowUp');await pg.keyboard.press('ArrowRight');await pg.keyboard.press('Enter');
+  await wait(pg,()=>ShoreQA.state().view==='apps');
+  assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.g-night')).visibility),'hidden','night layer hidden under All apps');
+  await pg.close();
+ }
  // The packaged file entry point activates the gallery without a URL flag.
  await page.goto('file://'+process.cwd()+'/app/index.html');
  await wait(page,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));

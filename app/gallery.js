@@ -488,6 +488,8 @@
     finishLaunch: finishLaunch,
     handleKey: handleKey,
     setCovered: setCovered,
+    /* The paper the other screens print on follows the wall's mat (Auto resolves by the hour). */
+    resolveMat: function (mat) { return mat === 'auto' ? (nightLevel() >= 0.18 ? 'charcoal' : 'warm') : mat === 'charcoal' ? 'charcoal' : 'warm'; },
     state: function () { return { standIn: standShown, swapMs: swapMs, art: { requested: artUrl.requested, shown: artUrl.shown, requests: artUrl.requests }, covered: covered, active: mode === 'launch' || mode === 'away', mode: mode, selected: hungId, launched: launchedId, style: lastStyle, count: model ? model.apps.length : 0 }; }
   };
 }());

@@ -1,0 +1,34 @@
+/* The gallery's catalogue: under the gallery Home (stage class g-cat) the sheet screens print on the wall's mat.
+   Flat colour and type only: no live gradients, blur or shadows (they cost the TV whole frames). */
+.s-kicker{display:none}
+.g-cat .sheet,.g-cat .appearance{--paper:#E4DED2;--card:#efe9dd;--ink:#2B2622;--mute:#6E6458;--faint:#9a8f80;--line:#cfc6b6;--brass:#A88A55;
+  --solid:transparent;--solid-ink:#2B2622;--solid-mute:#6E6458;--plate:transparent;--plate-edge:none;--lift:transparent;--warn:#8a4b00;--solid-warn:#8a4b00}
+.g-cat-charcoal .sheet,.g-cat-charcoal .appearance{--paper:#2E2B28;--card:#36322e;--ink:#EDE6DA;--mute:#B9AE9C;--faint:#8a8070;--line:#45403a;
+  --solid-ink:#EDE6DA;--solid-mute:#B9AE9C;--warn:#e8b36a;--solid-warn:#e8b36a}
+.g-cat .sheet{background:var(--paper);color:var(--ink);font-family:GalleryText,Arial,sans-serif}
+.g-cat .sheet-bg,.g-cat .sheet-veil{visibility:hidden}
+
+/* Header: kicker, title, italic subline, text actions on the right. */
+.g-cat .s-kicker{display:block;position:absolute;left:192px;top:72px;margin:0;font-weight:600;font-size:18px;line-height:22px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.g-cat .s-title{left:190px;top:100px;font-family:GalleryDisplay,Georgia,serif;font-weight:380;font-size:76px;line-height:84px;letter-spacing:-.015em;font-variation-settings:"SOFT" 50,"opsz" 144}
+.g-cat .s-sub{left:192px;top:196px;font-family:GalleryDisplay,Georgia,serif;font-style:italic;font-weight:380;font-size:24px;line-height:32px;letter-spacing:0;color:var(--mute)}
+.g-cat .s-head{right:192px;top:112px}
+
+/* Text buttons with the wall's brass underline as focus. */
+.g-cat .btn{height:48px;padding:0;margin-left:40px;border-radius:0;font-family:GalleryText,Arial,sans-serif;font-size:22px;font-weight:500;letter-spacing:.03em;color:var(--mute);background:none;border-bottom:2px solid transparent}
+.g-cat .btn .ico{display:none}
+.g-cat .btn.is-focus{background:none;color:var(--ink);border-bottom-color:var(--brass)}
+.g-cat .btn.is-idle{color:var(--faint)}
+
+/* Hints: outlined key caps in small text. */
+.g-cat .remote-key{min-width:0;height:24px;padding:0 7px;border-width:1.5px;border-radius:6px;font-size:15px;line-height:22px;color:var(--mute);margin-right:10px}
+.g-cat .settings-overview-hint{left:192px;top:auto;bottom:44px;font-size:19px;letter-spacing:.04em;color:var(--faint)}
+
+/* Messages: a centred paper card. */
+.g-cat .msg-card{position:absolute;left:480px;top:330px;width:960px;height:420px;box-sizing:border-box;padding:56px 64px;background:var(--card)}
+.g-cat .msg-card .msg-title,.g-cat .msg-card .msg-line,.g-cat .msg-card .msg-note,.g-cat .msg-card .msg-acts{position:static;max-width:none}
+.g-cat .msg-title{font-family:GalleryDisplay,Georgia,serif;font-weight:400;font-size:44px;line-height:52px;letter-spacing:-.01em;margin:0}
+.g-cat .msg-line{font-size:24px;line-height:34px;margin:18px 0 0}
+.g-cat .msg-note{font-size:20px;line-height:28px;margin:8px 0 0;color:var(--mute)}
+.g-cat .msg-acts{margin-top:40px}
+.g-cat .msg-acts .btn{margin:0 40px 0 0}
