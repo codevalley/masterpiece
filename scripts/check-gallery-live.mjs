@@ -98,7 +98,7 @@ try {
   await pg.waitForTimeout(3000);
   const sel=await pg.evaluate(()=>ShoreQA.state().selected), art=await pg.evaluate(()=>FrameCinema.state().art);
   assert.ok(art.shown.indexOf('/'+ART[sel]+'-')>=0,'the last selection is on the wall: '+sel+' '+art.shown);
-  const top=await pg.$$eval('.g-art.is-on',els=>els.sort((a,b)=>b.style.zIndex-a.style.zIndex)[0].style.backgroundImage);
+  const top=await pg.$$eval('.g-art.is-on',els=>{const i=els.sort((a,b)=>b.style.zIndex-a.style.zIndex)[0].querySelector('img');return i?i.getAttribute('src'):'';});
   assert.ok(top.indexOf('/'+ART[sel]+'-')>=0,'top painting layer matches: '+top);
   await pg.close();
  }
@@ -203,6 +203,33 @@ try {
   await pg.waitForTimeout(1200);
   const z=await pg.evaluate(()=>({mat:+getComputedStyle(document.querySelector('.g-mat')).zIndex,arts:[...document.querySelectorAll('.g-art')].map(a=>+getComputedStyle(a).zIndex)}));
   assert.ok(z.arts.every(a=>a<z.mat),'paintings stay below the mat: '+JSON.stringify(z));
+  await pg.close();
+ }
+ // Going to rest: the icons and text leave quickly first, then the mat breathes out.
+ {
+  const pg=await fresh();
+  const t=await pg.evaluate(()=>{const cs=s=>getComputedStyle(document.querySelector(s));
+   const secs=v=>v.split(',').map(x=>parseFloat(x)*(x.trim().endsWith('ms')?0.001:1));
+   return {idxDur:Math.max(...secs(cs('.g-idx').transitionDuration)),idxDelay:Math.max(...secs(cs('.g-idx').transitionDelay)),plDur:Math.max(...secs(cs('.g-plac').transitionDuration)),plDelay:Math.max(...secs(cs('.g-plac').transitionDelay)),
+    slab:Math.min(...secs(cs('.g-slab').transitionDelay)),depth:Math.min(...secs(cs('.g-depth').transitionDelay))};});
+  assert.ok(t.idxDur<=0.25 && t.idxDelay===0 && t.plDur<=0.25 && t.plDelay===0,'UI leaves within 250 ms, no delay: '+JSON.stringify(t));
+  assert.ok(t.slab>=0.2 && t.depth>=0.2,'the mat waits until the UI has gone: '+JSON.stringify(t));
+  await pg.keyboard.press('ArrowRight');
+  assert.equal(await pg.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('.g-slab')).transitionDelay)),0,'waking is immediate');
+  await pg.close();
+ }
+ // Speed: the wall shows the prepared (decoded) image element itself, and quick presses start no image work until the pause.
+ {
+  const pg=await fresh();
+  await pg.keyboard.press('ArrowRight');await pg.keyboard.press('ArrowRight');
+  await wait(pg,()=>{const a=FrameCinema.state().art;return a.requests>1 && a.shown===a.requested;});
+  const img=await pg.evaluate(()=>{const l=[...document.querySelectorAll('.g-art.is-on')].sort((a,b)=>b.style.zIndex-a.style.zIndex)[0].querySelector('img');return l?{done:l.complete,w:l.naturalWidth,src:l.getAttribute('src')}:null;});
+  assert.ok(img && img.done && img.w===1920,'a decoded 1920px image is on the wall at swap time: '+JSON.stringify(img));
+  await pg.waitForTimeout(1500);
+  const count=()=>pg.evaluate(()=>performance.getEntriesByType('resource').filter(e=>/assets\/gallery\//.test(e.name)).length);
+  const before=await count();
+  for(let i=0;i<3;i++){await pg.keyboard.press('ArrowRight');await pg.waitForTimeout(60);}
+  assert.equal(await count(),before,'no paintings are fetched while the owner is still pressing');
   await pg.close();
  }
  // The packaged file entry point activates the gallery without a URL flag.

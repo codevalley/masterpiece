@@ -88,6 +88,12 @@
     }
     if (h.done) cb(); else h.cbs.push(cb);
   }
+  function artImage(url) {
+    var h = held[url], img = h ? h.img : new Image();
+    if (!h) img.src = url;
+    img.alt = ''; img.className = 'g-img';
+    return img;
+  }
   /* Keep the hung painting and the next painting of the selected app and its two neighbours; release the rest. */
   function keepNear(index) {
     if (!model) return;
@@ -161,10 +167,10 @@
   function swap(a, t, url, style, instant) {
     var inc = arts[1 - ca], out = arts[ca];
     artUrl.shown = url; standShown = !url;
-    inc.style.backgroundImage = url ? 'url(' + url + ')' : 'none';
     inc.className = 'g-art g-l' + (url ? '' : ' g-stand');
     inc.innerHTML = '';
-    if (!url) inc.appendChild(standIn(a, t));
+    /* The prepared Image element itself goes on the wall, so the TV paints the bitmap it already decoded. */
+    inc.appendChild(url ? artImage(url) : standIn(a, t));
     /* Incoming above outgoing, both below the mat (z 5): the rest window crops the painting under the mat. */
     inc.style.zIndex = '2'; out.style.zIndex = '1';
     root.setAttribute('data-style', style || '');
@@ -176,7 +182,7 @@
       inc.className = inc.className.replace(' is-pre', ' is-on');
       light.className = 'g-light g-l is-dip';
       setTimeout(function () { light.className = 'g-light g-l'; }, 600);
-      setTimeout(function () { if (out !== arts[ca]) out.className = out.className.replace(' is-on', '') + ' is-off'; }, 950);
+      setTimeout(function () { if (out !== arts[ca]) out.className = out.className.replace(' is-on', '') + ' is-off'; }, 500);
     }
     ca = 1 - ca;
     var mi = mats[1 - cm], mo = mats[cm];
@@ -411,7 +417,6 @@
       var s = a ? hang(a, true) : null; placard(a, s, true); sel = m.index; setMode('rest'); restyleLater();
     } else if (m.index !== sel) {
       sel = m.index;
-      keepNear(sel);
       placard(a, a && theme(a).art ? nextStyle[theme(a).art] : null);
       clearTimeout(dwellTimer);
       dwellTimer = setTimeout(function () {

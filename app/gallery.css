@@ -12,13 +12,14 @@
    (the 2:1 rest window crops 52px top and bottom under the mat); full-bleed is transform:none (native pixels). */
 .g-art{background-size:cover;background-position:center;opacity:0;z-index:1;
   -webkit-transform:translate3d(0,-28px,0) scale(.8);transform:translate3d(0,-28px,0) scale(.8);
-  transition:opacity 900ms cubic-bezier(.4,0,.2,1),transform 600ms cubic-bezier(.16,1,.3,1)}
+  transition:opacity 450ms cubic-bezier(.4,0,.2,1),transform 600ms cubic-bezier(.16,1,.3,1)}
 .g-art.is-on{opacity:1}
 .g-art.is-pre{opacity:0;-webkit-transform:translate3d(36px,-28px,0) scale(.8);transform:translate3d(36px,-28px,0) scale(.8);transition:none}
-.is-rest .g-art{-webkit-transform:translate3d(0,0,0) scale(.875);transform:translate3d(0,0,0) scale(.875)}
-.is-rest .g-art.is-pre{-webkit-transform:translate3d(36px,0,0) scale(.875);transform:translate3d(36px,0,0) scale(.875)}
+.is-rest .g-art{-webkit-transform:translate3d(0,0,0) scale(.875);transform:translate3d(0,0,0) scale(.875);transition:opacity 450ms cubic-bezier(.4,0,.2,1),transform 600ms cubic-bezier(.16,1,.3,1) 220ms}
+.is-rest .g-art.is-pre{-webkit-transform:translate3d(36px,0,0) scale(.875);transform:translate3d(36px,0,0) scale(.875);transition:none}
+.is-rest .g-art.is-off{transition:none}
 .g-art.is-off{opacity:0;transition:none}
-.g-stand canvas{display:block;width:1920px;height:1080px}
+.g-stand canvas,.g-art .g-img{display:block;width:1920px;height:1080px}
 
 /* The mat: two slab sets cross-faded by opacity (brand tint); slabs and the shadowbox slide/scale between
    the awake window (192,80)-(1728,944) and the even rest window (120,120)-(1800,960). */
@@ -30,6 +31,8 @@
 .s-b{left:0;top:944px;width:1920px;height:152px}
 .s-l{left:0;top:0;width:192px;height:1080px}
 .s-r{left:1728px;top:0;width:192px;height:1080px}
+/* Going to rest the UI leaves first (about 220 ms), then the mat breathes out; waking moves the mat at once. */
+.is-rest .g-slab,.is-rest .g-depth{transition-delay:220ms}
 .is-rest .s-t{-webkit-transform:translate3d(0,40px,0);transform:translate3d(0,40px,0)}
 .is-rest .s-b{-webkit-transform:translate3d(0,16px,0);transform:translate3d(0,16px,0)}
 .is-rest .s-l{-webkit-transform:translate3d(-72px,0,0);transform:translate3d(-72px,0,0)}
@@ -55,7 +58,7 @@
 /* UI printed on the mat, never on the art. */
 .g-ui{z-index:10}
 .g-plac{position:absolute;left:192px;top:956px;width:900px;opacity:0;-webkit-transform:translate3d(0,6px,0);transform:translate3d(0,6px,0);
-  transition:opacity 700ms cubic-bezier(.4,0,1,1) 200ms,transform 700ms cubic-bezier(.4,0,1,1) 200ms}
+  transition:opacity 220ms cubic-bezier(.4,0,1,1),transform 220ms cubic-bezier(.4,0,1,1)}
 .g-pn{font-family:GalleryDisplay,Georgia,serif;font-weight:420;font-size:42px;line-height:1;letter-spacing:-.01em;font-variation-settings:"SOFT" 50,"opsz" 72;color:#2B2622;white-space:nowrap}
 .g-pc{margin-top:10px;font-weight:500;font-size:22px;letter-spacing:.04em;color:#6E6458;white-space:nowrap}
 .g-pc i{font-family:GalleryDisplay,Georgia,serif;font-style:italic;font-weight:380;font-size:23px;letter-spacing:0;color:#4a4238}
@@ -63,7 +66,7 @@
 .g-plac.is-swap>div{opacity:0;-webkit-transform:translate3d(0,4px,0);transform:translate3d(0,4px,0);transition:opacity 120ms,transform 0ms 120ms}
 
 .g-idx{position:absolute;left:1152px;top:972px;width:576px;height:56px;opacity:0;-webkit-transform:translate3d(0,6px,0);transform:translate3d(0,6px,0);
-  transition:opacity 500ms cubic-bezier(.4,0,1,1) 100ms,transform 500ms cubic-bezier(.4,0,1,1) 100ms}
+  transition:opacity 200ms cubic-bezier(.4,0,1,1),transform 200ms cubic-bezier(.4,0,1,1)}
 .g-cell{position:absolute;top:0;width:64px;height:56px}
 .g-cell .g-mask{position:absolute;left:12px;top:8px;width:40px;height:40px;-webkit-mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;mask-position:center;mask-size:contain;mask-repeat:no-repeat;
   transition:opacity 200ms,transform 260ms cubic-bezier(.2,.9,.25,1.15)}
