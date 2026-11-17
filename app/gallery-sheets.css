@@ -47,3 +47,48 @@
 .g-cat .gt.is-focus .gt-mat,.g-cat .gt.is-focus .label,.g-cat .gt.is-focus .gt-cred{-webkit-transform:translate3d(0,-8px,0);transform:translate3d(0,-8px,0)}
 .g-cat .gt.is-focus .label{text-decoration:underline;text-decoration-color:var(--brass);text-decoration-thickness:2px;text-underline-offset:5px}
 .g-cat .gt-sep{position:absolute;left:0;top:0;width:1536px;height:44px;box-sizing:border-box;padding-top:12px;font-weight:600;font-size:15px;line-height:18px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line)}
+
+/* Settings: the gallery guide. Sections of ruled rows; key left in the display face, value right in italics. */
+.g-cat .settings-overview{left:192px;top:262px;width:700px}
+.g-cat .sg-sec{margin:28px 0 4px;font-weight:600;font-size:16px;line-height:20px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.g-cat .sg-sec:first-child{margin-top:0}
+.g-cat .settings-group.sg-row{height:58px;padding:0;margin:0;border-radius:0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:none;color:var(--ink);transition:none}
+.g-cat .settings-group.sg-row+.settings-group.sg-row{margin-top:0}
+.g-cat .sg-k{font-family:GalleryDisplay,Georgia,serif;font-weight:400;font-size:32px;line-height:40px;font-variation-settings:"opsz" 48;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:8px}
+.g-cat .sg-v{font-family:GalleryDisplay,Georgia,serif;font-style:italic;font-weight:360;font-size:24px;color:var(--mute);white-space:nowrap}
+.g-cat .settings-group.sg-row.is-focus{background:none;color:var(--ink);border-bottom-color:var(--brass)}
+.g-cat .settings-group.sg-row.is-focus .sg-k{text-decoration-color:var(--brass)}
+
+/* The live resting wall as a framed preview card beside Settings and its details. */
+.g-cat.at-settings .sheet{z-index:1}
+.g-cat.at-settings.is-sheet .home{visibility:visible}
+.g-cat.at-settings .scene,.g-cat.at-appearance .scene{z-index:2;-webkit-transform:translate3d(1000px,300px,0) scale(.379167);transform:translate3d(1000px,300px,0) scale(.379167);border-radius:0;box-shadow:none;pointer-events:none}
+.g-cat.at-settings .view:after,.g-cat .appearance:after{content:"Your wall, as it rests.";position:absolute;left:1000px;top:728px;font-family:GalleryDisplay,Georgia,serif;font-style:italic;font-size:22px;color:var(--mute)}
+
+/* Settings details (Clock, Mat, Depth, Inputs). */
+.g-cat .appearance{font-family:GalleryText,Arial,sans-serif}
+.g-cat .settings-back{left:192px;top:64px}
+.g-cat .setting-choice.setting-back{min-height:0;height:32px;padding:0;border-radius:0;background:none;font-size:18px;line-height:22px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.g-cat .setting-back .sb-k{color:var(--mute);border-bottom:2px solid transparent;padding-bottom:4px}
+.g-cat .setting-back.is-focus{background:none}
+.g-cat .setting-back.is-focus .sb-k{color:var(--ink);border-bottom-color:var(--brass)}
+.g-cat .settings-title{left:190px;top:100px;font-family:GalleryDisplay,Georgia,serif;font-weight:380;font-size:76px;line-height:84px;letter-spacing:-.015em;font-variation-settings:"SOFT" 50,"opsz" 144}
+.g-cat .appearance-rows{left:192px;top:262px;width:700px}
+.g-cat .setting-label{font-weight:600;font-size:16px;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.g-cat .setting-choice{min-height:0;height:84px;padding:0;border-radius:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-family:GalleryDisplay,Georgia,serif;font-size:32px;font-weight:400;letter-spacing:0}
+.g-cat .setting-choice.is-focus{background:none;color:var(--ink);border-bottom-color:var(--brass)}
+.g-cat .setting-name{text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:2px;text-underline-offset:8px}
+.g-cat .setting-choice.is-focus .setting-name{text-decoration-color:var(--brass)}
+.g-cat .setting-description{font-style:italic;font-size:22px;color:var(--mute)}
+.g-cat .setting-tick{color:var(--brass)}
+.g-cat .setting-choice.is-disabled{color:var(--faint)}
+.g-cat .setting-reason{margin-top:22px;font-family:GalleryDisplay,Georgia,serif;font-style:italic;font-size:22px;line-height:31px;color:var(--mute)}
+.g-cat .sw{display:inline-block;flex:none;width:46px;height:30px;margin-right:22px;box-sizing:border-box;border:2px solid var(--line)}
+.g-cat .sw-warm{background:#E4DED2}
+.g-cat .sw-charcoal{background:#2E2B28}
+.g-cat .sw-auto{background:#E4DED2;border-right:23px solid #2E2B28}
+.g-cat .appearance-desc{left:192px;top:auto;bottom:44px;font-size:19px;letter-spacing:.04em;color:var(--faint)}
+.g-cat .setting-choice.setting-back{font-family:GalleryText,Arial,sans-serif}
+.g-cat .setting-copy{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;width:100%}
+.g-cat .has-description .setting-description{margin-left:24px}
+.g-cat .setting-choice.setting-back{border-bottom:0}

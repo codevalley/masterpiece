@@ -883,10 +883,15 @@
     /* Under the gallery, Background, Layout, Typography and Focus only styled the old Home; the wall's own choices replace them.
        Their saved values stay, for the dock layout. */
     if (window.FrameCinema) rows = [
-      { id: 'clock', label: 'Clock', value: VALUE_NAMES[S.c.clock] },
-      { id: 'mat', label: 'Mat', value: S.c.mat === 'auto' ? 'Auto · charcoal at night' : VALUE_NAMES[S.c.mat] },
-      { id: 'depth', label: 'Depth', value: VALUE_NAMES[S.c.depth] }
-    ].concat(rows.filter(function (r) { return r.id === 'editor' || r.id === 'samsung'; }));
+      { id: 'clock', sec: 'The wall', label: 'Clock', value: VALUE_NAMES[S.c.clock] },
+      { id: 'mat', sec: 'The wall', label: 'Mat', value: S.c.mat === 'auto' ? 'Auto · charcoal at night' : VALUE_NAMES[S.c.mat] },
+      { id: 'depth', sec: 'The wall', label: 'Depth', value: VALUE_NAMES[S.c.depth] },
+      { id: 'editor', sec: 'Home', label: 'Apps on Home', value: n + ' of ' + CAP },
+      /* The old Samsung sub-screen's actions sit directly in the guide. */
+      { id: 'samsung-home', sec: 'The TV', label: 'Samsung Home', value: 'opens Samsung’s launcher', action: 'samsung.home' },
+      { id: 'tv-settings', sec: 'The TV', label: 'TV settings', value: 'picture, sound, network', action: 'samsung.settings' },
+      { id: 'inputs', sec: 'The TV', label: 'Inputs', value: 'HDMI', action: 'samsung.inputs' }
+    ];
     return rows;
   }
   function settingsIds() { return settingsRows().map(function (r) { return r.id; }); }
@@ -905,6 +910,9 @@
   };
   function settingsOk(id) {
     if (id === 'editor') openEditor('settings');
+    else if (id === 'samsung-home') perform('Samsung Home', FrameDevice.home);
+    else if (id === 'tv-settings') perform('TV settings', FrameDevice.settings);
+    else if (id === 'inputs') openInputs();
     else openAppearance(id);
   }
   var DETAIL_NAMES = { clock: 'Clock', mat: 'Mat', depth: 'Depth', background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs' };
@@ -916,7 +924,7 @@
     var flat = S.c.bg !== 'photo', inactive = !materialApplies();
     function options(axis, values, disabled) { return values.map(function (value) { return choice(axis, value, disabled); }); }
     if (t.group === 'inputs') return [{ id: 'inputs', title: '', items: t.inputs.length ? t.inputs.map(function (input) {
-      return { action: 'input.' + input.number, label: input.name, description: input.active ? 'Active' : input.connected ? 'Connected' : 'Disconnected — may be asleep' };
+      return { action: 'input.' + input.number, label: input.name, description: input.active ? 'Active' : input.connected ? 'Connected' : galleryOn() ? 'Disconnected · may be asleep' : 'Disconnected — may be asleep' };
     }) : [{ action: 'inputs.retry', label: t.loading ? 'Loading inputs…' : 'Try again', disabled: t.loading }],
       reason: t.inputError || (!t.loading && !t.inputs.length ? 'No HDMI inputs were reported by this TV.' : '') }];
     if (t.group === 'background') return [
@@ -1120,7 +1128,7 @@
     if (galleryOn()) stage.className += ' g-cat' + (window.FrameCinema.resolveMat(S.c.mat) === 'charcoal' ? ' g-cat-charcoal' : '');
     applyHomeFont();
     if (window.FrameCinema) window.FrameCinema.setCovered(t.id !== 'home');
-    if (!sheet) renderHome(t);
+    if (!sheet || (galleryOn() && t.id === 'settings')) renderHome(t);
     renderSheet(t, sheet);
     renderAppearance(t);
     renderFocusStatus(t);
@@ -1145,7 +1153,7 @@
   function renderHome(t) {
     var hs = homeState(t);
     /* Settings detail views preview Home: under the gallery that preview is the wall itself. */
-    if (window.FrameCinema && (t.id === 'home' || isSettingsDetail(t))) {
+    if (window.FrameCinema && (t.id === 'home' || t.id === 'settings' || isSettingsDetail(t))) {
       window.FrameCinema.render(homeEl, { apps: S.c.home.map(function (id) { return app(id); }), index: hs.i, zone: hs.zone, util: hs.u, clock: clockText(), look: { clock: S.c.clock, mat: S.c.mat, depth: S.c.depth } });
       return;
     }
@@ -1497,19 +1505,21 @@
         + ' data-z="detail" data-i="0" data-id="' + item.action + '" data-action="' + item.action + '">' + inner
         + (item.axis ? '<span class="setting-tick" aria-hidden="true">' + (applied ? icon('check') : '') + '</span>' : '') + '</button>';
     }
-    setHTML(appearanceBack, command({ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings' }, icon('left') + '<span>' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings') + '</span>', 'setting-back'));
+    if (galleryOn()) setHTML(appearanceBack, command({ action: 'settings.back', label: 'Settings' }, '<span class="sb-k">‹ Settings</span><span class="sb-s"> › ' + (t.group === 'inputs' ? 'The TV' : 'The wall') + '</span>', 'setting-back'));
+    else setHTML(appearanceBack, command({ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings' }, icon('left') + '<span>' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings') + '</span>', 'setting-back'));
     setHTML(appearanceRows, detailSections(t).map(function (section) {
       return '<section class="setting-section' + (section.horizontal ? ' is-horizontal' : '') + ' section-' + section.id + '">'
         + (section.title ? '<h3 class="setting-label" id="setting-' + section.id + '">' + section.title + '</h3>' : '')
         + '<div class="setting-options"' + (section.items[0].axis ? ' role="radiogroup" aria-label="' + esc(section.title || LOOK_NAMES[section.id] || DETAIL_NAMES[t.group]) + '"' : '') + '>'
         + section.items.map(function (item) {
           var swatch = item.axis === 'bg', body = '';
-          if (swatch || item.thumbnail) body += item.value === 'light' || item.value === 'dark'
+          if (item.axis === 'mat' && galleryOn()) body += '<span class="sw sw-' + item.value + '" aria-hidden="true"></span>';
+          else if (swatch || item.thumbnail) body += item.value === 'light' || item.value === 'dark'
             ? '<span class="setting-swatch swatch-' + item.value + '" aria-hidden="true"></span>'
             : '<img class="setting-swatch" src="' + WP + S.c.wall + '-thumb.jpg" alt="">';
           body += '<span class="setting-copy"><span class="setting-name">' + esc(item.label) + '</span>'
             + (item.description ? '<span class="setting-description">' + esc(item.description) + '</span>' : '') + '</span>';
-          if (!item.axis) body += icon('right', 'setting-forward');
+          if (!item.axis && !galleryOn()) body += icon('right', 'setting-forward');
           return command(item, body, item.description ? 'has-description' : '');
         }).join('') + '</div>'
         + (section.reason ? '<p class="setting-reason">' + esc(section.reason) + '</p>' : '') + '</section>';
@@ -1722,7 +1732,15 @@
       el.otherAfter.className = 'row-cue editor-after' + (afterRows ? ' is-on' : '');
     },
     settings: function (t, el) {
-      var html = '';
+      var html = '', sec = '';
+      if (galleryOn()) {
+        settingsRows().forEach(function (r) {
+          if (r.sec !== sec) { sec = r.sec; html += '<p class="sg-sec">' + esc(sec) + '</p>'; }
+          html += '<button type="button" tabindex="-1" class="settings-group sg-row' + (r.id === t.f.id ? ' is-focus' : '') + '" data-z="row" data-i="0" data-id="' + r.id + '" data-action="' + (r.action || 'settings.' + (r.id === 'editor' ? 'editor' : 'group.' + r.id)) + '"><span class="sg-k">' + esc(r.label) + '</span><span class="sg-v">' + esc(r.value) + '</span></button>';
+        });
+        setHTML(el.list, html);
+        return;
+      }
       settingsRows().forEach(function (r) {
         html += '<button type="button" tabindex="-1" class="settings-group' + (r.id === t.f.id ? ' is-focus' : '') + '" data-z="row" data-i="0" data-id="' + r.id + '" data-action="settings.' + (r.id === 'editor' ? 'editor' : 'group.' + r.id) + '"><span class="settings-group-copy"><span class="settings-group-name">' + esc(r.label) + '</span><span class="settings-group-value">' + esc(r.value) + '</span></span>' + icon('right') + '</button>';
       });

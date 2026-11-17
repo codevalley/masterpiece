@@ -127,14 +127,14 @@ try {
   await wait(pg,()=>ShoreQA.ready());
   await pg.evaluate(()=>ShoreQA.scene('settings'));
   assert.equal(await pg.evaluate(()=>ShoreQA.state().focusAction),'settings.group.clock','Clock is the first Settings row');
-  assert.deepEqual(await pg.evaluate(()=>ShoreQA.actions().filter(a=>/^settings\.(group\.|editor)/.test(a))),['settings.group.clock','settings.group.mat','settings.group.depth','settings.editor','settings.group.samsung'],'the wall\'s own choices, then Apps on Home and Samsung; no dock-era rows');
+  assert.deepEqual(await pg.evaluate(()=>ShoreQA.actions().filter(a=>/^(settings\.(group\.|editor)|samsung\.)/.test(a))),['settings.group.clock','settings.group.mat','settings.group.depth','settings.editor','samsung.home','samsung.settings','samsung.inputs'],'the wall\'s own choices, Apps on Home, then the TV; no dock-era rows');
   for(const [g,a] of [['clock','choice.clock.gallery'],['mat','choice.mat.charcoal'],['depth','choice.depth.deep']]){
    await pg.evaluate(g=>ShoreQA.activate('settings.group.'+g),g);
    assert.equal(await pg.evaluate(()=>ShoreQA.state().settingsGroup),g);
    assert.ok(await pg.evaluate(a=>ShoreQA.activate(a),a),a);
    await pg.evaluate(()=>ShoreQA.activate('settings.back'));
   }
-  assert.match(await pg.locator('.settings-group[data-id="mat"] .settings-group-value').textContent(),/Charcoal/);
+  assert.match(await pg.locator('.settings-group[data-id="mat"] .sg-v').textContent(),/Charcoal/);
   const look=await pg.evaluate(()=>JSON.parse(localStorage.getItem('cleanframe.home.v1')).look);
   assert.equal(look.clock,'gallery'); assert.equal(look.mat,'charcoal'); assert.equal(look.depth,'deep');
   await pg.reload(); await wait(pg,()=>window.FrameCinema && document.querySelector('.gallery .g-cell'));
@@ -374,6 +374,44 @@ try {
   await pg.evaluate(()=>ShoreQA.scene('apps'));
   await wait(pg,()=>[...document.querySelectorAll('.gt .label')].some(l=>l.textContent==='Aardvark TV'));
   assert.equal(await focus(),'Plex','focus stays on Plex after a refresh');
+  await pg.close();
+ }
+ // Phase 2 — Settings as the gallery guide: three sections, TV actions in the list, a live preview, swatches and honest Inputs.
+ {
+  const pg=await p.browser.newPage();
+  await pg.addInitScript(mocks);
+  await pg.addInitScript(()=>{tizen.systeminfo.getPropertyValue=(k,ok)=>ok({connected:[{type:'HDMI',number:2}],disconnected:[{type:'HDMI',number:1}]});});
+  await pg.goto(p.baseURL+'/home/?gallery=tv');
+  await wait(pg,()=>window.FrameCinema && ShoreQA.ready());
+  await pg.evaluate(()=>ShoreQA.scene('settings'));
+  const g=await pg.evaluate(()=>({secs:[...document.querySelectorAll('.sg-sec')].map(e=>e.textContent),
+   keys:[...document.querySelectorAll('.settings-group .sg-k')].map(e=>e.textContent),vals:[...document.querySelectorAll('.settings-group .sg-v')].map(e=>e.textContent)}));
+  assert.deepEqual(g.secs,['The wall','Home','The TV']);
+  assert.deepEqual(g.keys,['Clock','Mat','Depth','Apps on Home','Samsung Home','TV settings','Inputs']);
+  assert.deepEqual(g.vals.slice(3),['9 of 9','opens Samsung’s launcher','picture, sound, network','HDMI']);
+  const focusStyle=await pg.evaluate(()=>{const f=document.querySelector('.settings-group.is-focus'),k=f.querySelector('.sg-k');return {deco:getComputedStyle(k).textDecorationColor,bg:getComputedStyle(f).backgroundColor};});
+  assert.equal(focusStyle.deco,'rgb(168, 138, 85)'); assert.match(focusStyle.bg,/rgba\(0, 0, 0, 0\)|transparent/);
+  const prev=await pg.evaluate(()=>{const r=document.querySelector('.scene').getBoundingClientRect(),st=document.querySelector('.stage').getBoundingClientRect(),k=st.width/1920;
+   return {x:(r.left-st.left)/k,y:(r.top-st.top)/k,w:r.width/k,h:r.height/k,wall:document.querySelector('.home').classList.contains('cinematic'),vis:getComputedStyle(document.querySelector('.home')).visibility};});
+  assert.ok(Math.abs(prev.x-1000)<=4&&Math.abs(prev.y-300)<=4&&Math.abs(prev.w-728)<=4&&Math.abs(prev.h-410)<=4&&prev.wall&&prev.vis==='visible','live wall preview card: '+JSON.stringify(prev));
+  await pg.evaluate(()=>ShoreQA.activate('samsung.home'));
+  assert.equal(await pg.evaluate(()=>calls.at(-1)),'com.samsung.tv.csfs');
+  await pg.evaluate(()=>{pending&&pending.ok();});
+  await wait(pg,()=>ShoreQA.state().view==='settings');
+  await pg.evaluate(()=>ShoreQA.activate('settings.group.mat'));
+  assert.equal(await pg.evaluate(()=>document.querySelector('.setting-choice.is-focus .setting-name').textContent),'Warm white');
+  assert.deepEqual(await pg.$$eval('.setting-choice .sw',e=>e.map(x=>x.className.replace('sw ',''))),['sw-warm','sw-charcoal','sw-auto']);
+  assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.sw-warm')).backgroundColor),'rgb(228, 222, 210)');
+  assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.sw-charcoal')).backgroundColor),'rgb(46, 43, 40)');
+  assert.equal(await pg.evaluate(()=>getComputedStyle(document.querySelector('.setting-choice.is-applied .setting-tick')).color),'rgb(168, 138, 85)');
+  assert.ok(await pg.evaluate(()=>document.querySelector('.setting-reason').getBoundingClientRect().height>0));
+  await pg.keyboard.press('ArrowUp');
+  assert.match(await pg.evaluate(()=>document.querySelector('.setting-back.is-focus').textContent),/^‹ Settings/);
+  await pg.keyboard.press('Escape');
+  await wait(pg,()=>ShoreQA.state().view==='settings');
+  await pg.evaluate(()=>ShoreQA.activate('samsung.inputs'));
+  await wait(pg,()=>[...document.querySelectorAll('.setting-description')].some(e=>/Disconnected/.test(e.textContent)));
+  assert.ok(await pg.evaluate(()=>[...document.querySelectorAll('.setting-description')].some(e=>e.textContent==='Disconnected · may be asleep')));
   await pg.close();
  }
  // The packaged file entry point activates the gallery without a URL flag.
