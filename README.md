@@ -14,7 +14,7 @@ Masterpiece keeps the pretence going. Every app on the home screen hangs as a pa
 
 ## In the gallery
 
-**One wall, ten apps, forty paintings.** Each app has four paintings made from its brand colours, one in each of four styles, with its mark hidden in the scene as a small detail you discover rather than a logo you are shown. Here is Netflix:
+**One wall, ten apps, forty paintings.** Each app has four paintings made from its brand colours, one in each of four styles, with its mark painted into the scene in the same hand as everything else, not pasted on as a logo. Here is Netflix:
 
 ![Netflix in four styles: a watercolour of red curtains, gouache ribbons, an impressionist picture house in snow, and tickets drifting through a Japanese pop sky](docs/images/masterpiece-four-styles.jpg)
 
