@@ -48,6 +48,8 @@
   var selId = null, shownId = null, matMode = null, held = {}, artUrl = { requested: null, shown: null, requests: 0 }, swapMs = null, hangReq = 0, SWAP_WAIT_MS = 1200;
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  /* An icon path can come from the TV's app list: quote it and escape what could end the url(). */
+  function cssUrl(path) { return 'url("' + String(path).replace(/["'()\\\s]/g, function (c) { return encodeURIComponent(c); }) + '")'; }
   function norm(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
   /* By native ID first; then by app name. A theme's `names` also match inside the TV's app name or ID
      (store names vary: "Crunchyroll: Anime & Drama", "xxxxxxxxxx.CrunchyrollTV"). */
@@ -113,7 +115,7 @@
     for (u in held) if (held.hasOwnProperty(u) && !keep[u]) delete held[u];
   }
   function markHtml(t, cls) {
-    if (t.icon) return '<span class="' + cls + ' g-mask" style="-webkit-mask-image:url(' + esc(t.icon) + ');mask-image:url(' + esc(t.icon) + ')"></span>';
+    if (t.icon) return '<span class="' + cls + ' g-mask" style="-webkit-mask-image:' + esc(cssUrl(t.icon)) + ';mask-image:' + esc(cssUrl(t.icon)) + '"></span>';
     return '<span class="' + cls + ' g-word">' + esc(t.word || '') + '</span>';
   }
 
