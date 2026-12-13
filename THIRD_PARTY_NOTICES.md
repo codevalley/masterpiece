@@ -8,6 +8,7 @@ The root MIT licence covers CleanFrame's original code and documentation. Third-
 | --- | --- |
 | Manrope | SIL Open Font License 1.1; `app/assets/manrope-OFL.txt` |
 | Geist and Newsreader | SIL Open Font License 1.1; licences beside the files in `app/assets/fonts/`, with exact sources and hashes in `app/assets/fonts/SOURCES.json` |
+| Fraunces and Hanken Grotesk (Masterpiece's gallery) | SIL Open Font License 1.1; `app/assets/fonts/fraunces/OFL.txt` and `app/assets/fonts/hanken/OFL.txt`, with sources in `app/assets/fonts/SOURCES.json` |
 | Optional PP Neue Montreal, PP Mori and PP Pangram Sans | Proprietary. Binaries stay in ignored `.local/` storage and are excluded from Git and public exports. The optional local overlay requires the user's own permission to use and embed those files. |
 
 The public app uses Manrope, Geist and Newsreader. A personal widget containing proprietary fonts must stay private. See [Pangram's licensing information](https://pangrampangram.com/pages/eula).
@@ -21,6 +22,10 @@ The public app uses Manrope, Geist and Newsreader. A personal widget containing 
 | Art, apps, settings and home outlines | Original CleanFrame drawings, covered by the project's MIT licence. |
 
 Brand marks identify services. Their owners retain trademark rights; this project claims no endorsement or affiliation. The older Australian TV icon archive's GPL text is retained for historical provenance only; no current icon uses that archive.
+
+## Masterpiece's paintings
+
+The paintings in `app/assets/gallery/` were made for this project with an image model from the recipes in `art/recipes/` (`npm run art`), then cropped for the wall. Each depicts a service's mark as a small detail, only to identify that app on a personal home screen. The marks remain their owners' trademarks; this project claims no endorsement or affiliation. Treat the paintings as part of a personal build: replace them, rather than redistributing them commercially.
 
 ## Photographs and derived materials
 

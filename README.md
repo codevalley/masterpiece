@@ -1,107 +1,83 @@
-# CleanFrame
+# Masterpiece
 
-A quieter home screen for Samsung The Frame. Your apps, a photograph and the time, with an interface made for the TV remote.
+*A home screen for Samsung's The Frame that never stops being a painting.*
 
-![CleanFrame browser preview using the bundled Manrope font](docs/images/cleanframe-dock.jpg)
+[![The wall at rest: an impressionist fairground at dusk, with the Xbox mark hanging among the lanterns, matted and framed on a living-room wall. Click to watch the walkthrough.](docs/images/masterpiece-wall.jpg)](docs/media/masterpiece-walkthrough.mp4)
 
-I built CleanFrame for one TV: my own Samsung The Frame, running Tizen. I'm sharing the code and setup notes as a starting point for other people to build on.
+<p align="center"><a href="docs/media/masterpiece-walkthrough.mp4"><b>Watch the walkthrough</b></a> &nbsp;·&nbsp; 67 seconds, the real launcher, driven by the remote</p>
 
-**Use it at your own risk.** The web launcher targets Tizen 5.0 and later for installation, with [owner reports](docs/compatibility.md) across several models. That minimum is not a promise that every device flow is verified. The TV setup scripts and native Home helpers still reflect specific computers and firmware, so adapt them and test on your own hardware.
+---
 
-I highly recommend forking it and building on top of it, ideally with a coding agent that can help you understand and adapt the setup. Start with the browser preview, make the interface your own, then work through TV installation when you're ready. Native Home/startup changes need particular care; the setup guide covers the risks and recovery steps.
+The Frame is a television that pretends to be a picture. Hung on the wall, it shows art in a mat, and visitors don't notice it is a TV at all. Then someone presses Home, and the painting turns into a streaming menu: tiles, banners, a row of logos shouting for attention.
 
-## Try the interface
+Masterpiece keeps the pretence going. Every app on the home screen hangs as a painting of its own, matted like the art around it. The controls are printed on the mat like a gallery label, and when the remote goes quiet they fade until only the art is left.
 
-You need Node.js 22.13+ (22 LTS), or 24+, and Python 3.10+ to run the browser preview.
+## In the gallery
+
+**One wall, ten apps, forty paintings.** Each app has four paintings made from its brand colours, one in each of four styles, with its mark hidden in the scene as a small detail you discover rather than a logo you are shown. Here is Netflix:
+
+![Netflix in four styles: a watercolour of red curtains, gouache ribbons, an impressionist picture house in snow, and tickets drifting through a Japanese pop sky](docs/images/masterpiece-four-styles.jpg)
+
+| Watercolour | Gouache | Oil, impressionist | Ink and colour |
+| --- | --- | --- | --- |
+| *Red Curtain, Wet on Wet* | *Ribbons of Evening* | *The Picture House in Snow* | *Tickets in the Wind* |
+
+- **A label, not a menu.** Under the painting: the app's name, then its title, medium and kind, as a museum would print them. *Kite over the Garden · ink and colour on paper · screen mirroring.*
+- **A new hang each visit.** Come back to an app and a different painting goes up. The next one is chosen and decoded in advance, so it arrives whole.
+- **The wall breathes.** At rest the painting sits in an even mat, about 120 pixels on every side, as in Art Mode. Wake it and the mat eases back to make room for the icons; leave it for 12 seconds and it breathes out again.
+- **Through the frame.** Choosing an app steps through the painting into a quiet handoff (*Switching to* Xbox, *Getting ready for* AirPlay) that stays until the app has really arrived.
+- **A wall for the evening.** Settings let you choose a gallery clock under the painting, a warm white or charcoal mat (or Auto, charcoal from 22:30 to 06:00), and the depth of the frame: flat, shadowbox or deep. A picture light falls across it, and a soft veil comes down at night.
+- **The rest of the gallery.** All apps becomes *the collection*, Settings becomes *the gallery guide* and the Home editor becomes *the hanging plan*, all printed on the same paper as the wall.
+
+![Back on the wall at night: a watercolour YouTube painting on a charcoal mat, with the gallery clock beneath it](docs/images/masterpiece-charcoal.jpg)
+
+## How it was made
+
+Three days in November 2026, 26 commits, on my own 2022 43-inch Frame, built with a coding agent.
+
+**I. A launcher that wasn't art.** It began on 15 November as a "cinematic" home on top of [CleanFrame](https://github.com/nthnclrk/CleanFrame), after a SnazzyLabs demo of a polished Frame launcher. It worked, but it read as rudimentary: big type, cards that were thumbnails of the background, art that had nothing to do with its tile, and a loader that vanished before the app appeared. The bar was set then: a home screen I would find *lovable*, or the Home button would never point at it.
+
+**II. Borrowed masterpieces.** The first idea was public-domain paintings matched to each app by theme. On the wall they looked "random compared to the tile", and their compositions fought the label. Pushing pictures into Samsung's own Art Mode was ruled out too.
+
+**III. Paintings made to order.** So every app got paintings of its own. Each one is written as a recipe (`art/recipes/`): the brand's colours and feeling, its mark described as an object in a scene, and one scene for each of four locked styles. A single command, `npm run art`, asks an image model for the four paintings, crops them for the wall and files them away. The rules are strict, because the failures are easy to spot from the sofa: the scene is the subject and the mark is a discovered detail of about a tenth of the canvas, painted in the same hand as everything else, with no stray lettering, no glow, no neon, and nothing that looks rendered. Then each painting got a title, as if it had been hung by a curator: *Composition with Green Sphere*, *Marine Drive, Golden Hour*, *Records in the Sky*.
+
+**IV. The Quiet Wall.** The full-bleed canvas gave way to a matted painting with the interface printed on the mat. I installed that version on 17 November and called it "epic".
+
+**V. Making it breathe.** Round two was about the wall feeling like Art Mode: the breathing mat, the clock, the charcoal mat, the depth, the picture light drawn once and the veil switched off when it isn't needed. Paintings now swap only once they are decoded, with the neighbours kept ready. An app with no paintings gets a calm stand-in drawn from its icon and colour, never an empty mat; Crunchyroll got real ones the same day.
+
+**VI. The catalogue.** Last came the screens behind the wall, restyled as printed matter. One request held through it all: no shadows or emboss on the small frames, because they looked "tacky".
+
+**What the TV allowed.** The Frame's browser is a Chromium 85 of 2020, so everything is ES5, animates only transform and opacity, and never uses a live blur. On this TV a full-screen CSS gradient over moving content costs about 270 ms a frame, so the light and the shadowbox are baked into images and nothing moves that doesn't have to. An ambient-light mat was considered and dropped: no web API on this TV can read its light sensor. The navigation that holds it together is covered by 421 browser checks.
+
+## Try it in a browser
+
+You need Node.js 22.13+ (or 24+) and Python 3.10+.
 
 ```sh
-git clone https://github.com/nthnclrk/CleanFrame.git
-cd CleanFrame
 npm ci
 npm run dev:public
 ```
 
-Open [localhost:4795/home/](http://localhost:4795/home/). Use the arrow keys, Enter and Escape, or click the controls. App launches and Samsung screens require a TV; the preview reports that limitation when you select them.
+Open [localhost:4795/home/?gallery=1](http://localhost:4795/home/?gallery=1). Use the arrow keys, Enter and Escape as the remote; Up reaches Art Mode, All apps, Samsung Home and Settings. In the browser, launches are simulated and All apps cannot read a TV's apps, so it reports that. Leave the keys alone for 12 seconds to see the wall rest.
 
-The public preview uses the included Manrope, Geist and Newsreader fonts.
+## Paintings for your own apps
 
-## What you can change
+Write a recipe in `art/recipes/<key>.json` (see `crunchyroll.json`), then:
 
-- Choose a List or Dock layout, with icons, names or both.
-- Use a photograph, light or dark background, with a simple 12-hour clock.
-- Adjust typography, focus and glass materials through the same Settings interface.
-- Choose and reorder Home apps; discover installed apps on the TV.
-- Select from fifteen wallpapers and save your preferences locally.
-- Open Settings → Samsung → Inputs to choose a discovered HDMI source.
-
-The glass and blur are rendered ahead of time. The TV loads the finished images and uses transforms and opacity for focus feedback.
-
-## Use a coding agent
-
-Open this repo in a local coding agent and give it a bounded change:
-
-```text
-Read AGENTS.md, docs/development.md and docs/interaction-behaviour.md.
-Help me adapt CleanFrame. Start with the public-font browser preview.
-My first change is: <describe one change>.
-Preserve remote navigation, saved preferences and the ES5 runtime.
-Run the source checks and relevant browser checks. Show the result.
-This task is browser-only: do not connect to a TV, sign or install a
-package, or change Home/startup settings.
+```sh
+export OPENAI_API_KEY=...        # read from the shell only, never written anywhere
+npm run art -- <key> --dry-run   # print the four prompts first
+npm run art -- <key>             # make, crop and install the four paintings
 ```
 
-See [working with an agent](docs/for-agents.md) for the TV setup prompt and the distinction between UI work, app installation and native Home changes. An agent needs local computer access for TV work; a hosted chat cannot reach your TV merely by reading this repo.
+Raw images and rejects stay in the ignored `.local/art/`. Nothing is generated on the TV, and no key ever goes near it.
 
 ## Put it on a TV
 
-Use the staged [Samsung The Frame setup guide](docs/agent-tv-setup-guide.md) to understand the process used on my TV and adapt it to yours. It covers the remote's Developer Mode sequence, official Samsung tools, your own certificates and app identity, installation, visible checks and recovery.
+Masterpiece installs like CleanFrame: in Developer Mode, signed with your own Samsung certificates. Read the [setup guide](docs/agent-tv-setup-guide.md) and [how I set up my own Frame](docs/my-frame-setup-guide.md) before you start. Use it at your own risk, and change Home and startup settings only once you know how to undo them.
 
-The [latest release](https://github.com/nthnclrk/CleanFrame/releases/latest) includes an unsigned, public-font widget for inspection and adaptation. For your installation, build from source using your own identity in `.local/signing.json` and sign with your own certificates. The download is not a ready-to-install signed package.
+## Built on CleanFrame
 
-Signing supports an ignored `.local/signing.json` based on `signing.example.json`: select your SDK, existing certificate profile and your own SDK-generated app identity. See [local signing setup](docs/development.md#local-tv-tools-and-signing). The TV installation commands and native Home helper still contain reference-machine assumptions. Your agent must check the installed-app IDs and each device stage with you. Installing the app and assigning the remote Home button are separate steps.
+Masterpiece is a fork of [CleanFrame](https://github.com/nthnclrk/CleanFrame) by Nathan Clark, a quieter home screen for The Frame. Its device layer, signing, packaging, saved preferences and checks are the ground everything here stands on. [CleanFrame's own README](docs/cleanframe.md) has its features and setup notes.
 
-| Area | Evidence and limits |
-| --- | --- |
-| Reference hardware | Samsung QA55LS03DAWXXY / LS03D, firmware 2130.0, Tizen 9.0, 32-bit ARM |
-| App installation | Signed installation and launch commands succeeded through 0.6.1. Latest rendering and remote feel still need physical observation. |
-| App launch and Home | Netflix/YouTube launch and physical Home from Netflix were confirmed on the reference setup. |
-| Still open | Normal power-on after streaming/Art Mode, corrected Smart Hub escape and native Art Mode destinations need definite physical checks. |
-| Other TVs | Web installation target: Tizen 5.0+. See the attributed [device reports](docs/compatibility.md) for tested flows and omissions. Android TV, Google TV, LG webOS and Roku need separate implementations. |
-
-The optional [2020 LS03T profile](scripts/native-home/frame-2020/README.md) supplies experimental owner-configured native source. It leaves the reference helper unchanged and is not an unattended installer.
-
-The detailed [device record](docs/tv-status.md) separates observed results from SDK responses. Native Home/startup uses undocumented, guarded helpers; it is optional and can fail after firmware changes. Keep a recovery baseline before attempting that work. The app can be opened manually without it.
-
-## Develop and check
-
-```sh
-npm run check
-npm run check:tools
-npx playwright install chromium
-CLEANFRAME_PUBLIC_FONTS=1 npm run check:browser
-npm run check:public
-npm run export:public
-```
-
-`npm run check`, including its `check:device` command, runs only source checks and synthetic device-adapter tests. It never connects to a TV. The browser checks use isolated Chromium profiles and a loopback preview. They never contact a TV. The public export creates `dist/CleanFrame-public-unsigned.wgt`, with public fonts and notices. It needs your own identity and signing before installation. It does not certify asset redistribution rights or device compatibility.
-
-| Location | Purpose |
-| --- | --- |
-| `app/` | Current packaged UI and runtime assets |
-| `scripts/` | Preview, validation, asset generation and reference TV tools |
-| [Development](docs/development.md) / [testing](docs/testing.md) | Runtime map, preferences, checks and device boundaries |
-| [Assets](docs/assets.md) / [third-party notices](THIRD_PARTY_NOTICES.md) | Rendering recipes, font separation and asset provenance |
-| [Asset sources](docs/asset-sources.md) | Photo credits and verification of the bundled third-party assets |
-| `.local/`, `dist/` | Ignored private setup, recovery data, generated files and packages |
-
-## Contribute
-
-Fork it, experiment and build something that suits your TV. If you find a useful fix or improve the setup instructions, contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before a larger change. Reports should include model, firmware and the observed result, with private identifiers removed.
-
-## Licence and credits
-
-CleanFrame's original code and documentation use the [MIT licence](LICENSE). Fonts, photographs and logos retain their own terms; read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Paid Pangram binaries are excluded from Git and public exports. A local package may include them, so keep personal builds separate from public downloads.
-
-The [release review](docs/public-release.md) records the publication checks. Third-party assets retain the terms listed in their notices. CleanFrame is an independent project with no Samsung or streaming-service affiliation.
-
-[TV Detox](https://github.com/Ansub/tv-detox) is a useful example of making an agent-assisted TV project approachable. Its Android setup is a different implementation; the prompts and instructions here are written for CleanFrame and Tizen.
+The code is MIT, like CleanFrame's ([LICENSE](LICENSE)). Fonts, photographs, marks and the paintings keep their own terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The services' names and marks belong to their owners, and appear in the paintings only to identify each app on a personal home screen. Masterpiece is not affiliated with or endorsed by Samsung or any of them.
